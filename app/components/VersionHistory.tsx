@@ -1,10 +1,6 @@
 "use client";
 
-export interface SongVersion {
-  id: number;
-  label: string;
-  response: string;
-}
+import type { SongVersion } from "../types/songProject";
 
 interface VersionHistoryProps {
   versions: SongVersion[];
