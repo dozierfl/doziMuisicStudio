@@ -1,0 +1,18 @@
+export const recognizedHeadings = [
+  "Song Title",
+  "Title",
+  "Genre",
+  "Mood",
+  "Tempo",
+  "Key",
+  "Key Themes",
+  "Song Structure",
+  "Concept",
+  "Verse 1 Starter",
+  "Verse Starter",
+  "Chorus Starter",
+  "Bridge",
+  "Production Notes",
+  "Commercial Potential (1-10)",
+  "Commercial Potential",
+];

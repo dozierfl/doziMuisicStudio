@@ -2,142 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
+
+import RefinementPanel from "../components/RefinementPanel";
+import SongInputCard from "../components/SongInputCard";
+import SongResultCards from "../components/SongResultCards";
+import VersionHistory, { type SongVersion } from "../components/VersionHistory";
 import { refinementButtons } from "../components/lib/refinementButtons";
+import { parseSongResponse } from "../components/lib/songParser";
 
-interface SongSection {
-  heading: string;
-  content: string;
-}
-
-const recognizedHeadings = [
-  "Song Title",
-  "Title",
-  "Genre",
-  "Mood",
-  "Tempo",
-  "Key",
-  "Key Themes",
-  "Song Structure",
-  "Concept",
-  "Verse 1 Starter",
-  "Verse Starter",
-  "Chorus Starter",
-  "Bridge",
-  "Production Notes",
-  "Commercial Potential (1-10)",
-  "Commercial Potential",
-];
-
-function parseSongResponse(responseText: string): SongSection[] {
-  const lines = responseText.split(/\r?\n/);
-  const sections: SongSection[] = [];
-
-  let currentHeading = "Song Concept";
-  let currentContent: string[] = [];
-
-  const saveCurrentSection = () => {
-    const content = currentContent.join("\n").trim();
-
-    if (content) {
-      sections.push({
-        heading: currentHeading,
-        content,
-      });
-    }
-
-    currentContent = [];
-  };
-
-  for (const originalLine of lines) {
-    const trimmedLine = originalLine.trim();
-
-    if (!trimmedLine) {
-      if (currentContent.length > 0) {
-        currentContent.push("");
-      }
-
-      continue;
-    }
-
-    const cleanedLine = trimmedLine
-      .replace(/^#{1,6}\s*/, "")
-      .replace(/^\*\*(.*?)\*\*$/, "$1")
-      .trim();
-
-    const exactHeading = recognizedHeadings.find(
-      (heading) =>
-        cleanedLine.replace(/:$/, "").toLowerCase() === heading.toLowerCase(),
-    );
-
-    if (exactHeading) {
-      saveCurrentSection();
-      currentHeading = exactHeading;
-      continue;
-    }
-
-    const inlineHeading = recognizedHeadings.find((heading) => {
-      const escapedHeading = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-      return new RegExp(
-        `^(?:\\*\\*)?${escapedHeading}(?:\\*\\*)?\\s*:`,
-        "i",
-      ).test(trimmedLine);
-    });
-
-    if (inlineHeading) {
-      saveCurrentSection();
-      currentHeading = inlineHeading;
-
-      const escapedHeading = inlineHeading.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&",
-      );
-
-      const inlineContent = trimmedLine
-        .replace(
-          new RegExp(`^(?:\\*\\*)?${escapedHeading}(?:\\*\\*)?\\s*:\\s*`, "i"),
-          "",
-        )
-        .trim();
-
-      if (inlineContent) {
-        currentContent.push(inlineContent);
-      }
-
-      continue;
-    }
-
-    currentContent.push(originalLine);
-  }
-
-  saveCurrentSection();
-
-  return sections;
-}
-
-function getSectionIcon(heading: string) {
-  const normalizedHeading = heading.toLowerCase();
-
-  if (normalizedHeading.includes("title")) return "♪";
-  if (normalizedHeading.includes("genre")) return "G";
-  if (normalizedHeading.includes("mood")) return "M";
-  if (normalizedHeading.includes("tempo")) return "B";
-  if (normalizedHeading.includes("theme")) return "T";
-  if (normalizedHeading.includes("structure")) return "S";
-  if (normalizedHeading.includes("concept")) return "C";
-
-  if (
-    normalizedHeading.includes("verse") ||
-    normalizedHeading.includes("chorus") ||
-    normalizedHeading.includes("bridge")
-  ) {
-    return "L";
-  }
-
-  if (normalizedHeading.includes("production")) return "P";
-  if (normalizedHeading.includes("commercial")) return "★";
-
-  return "D";
+interface GenerateSongApiResponse {
+  success?: boolean;
+  response?: string;
+  error?: string;
+  model?: string;
+  attempts?: number;
 }
 
 export default function CreateSong() {
@@ -146,16 +24,20 @@ export default function CreateSong() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [revisionType, setRevisionType] = useState("");
+  const [versions, setVersions] = useState<SongVersion[]>([]);
+  const [activeVersionId, setActiveVersionId] = useState<number | null>(null);
 
   const handleGenerate = async () => {
     setError("");
-    setResponse("");
 
     if (!songIdea.trim()) {
       setError("Please describe your song idea first.");
       return;
     }
 
+    setResponse("");
+    setVersions([]);
+    setActiveVersionId(null);
     setIsLoading(true);
 
     try {
@@ -169,22 +51,31 @@ export default function CreateSong() {
         }),
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as GenerateSongApiResponse;
 
-      if (!res.ok || !data.success) {
+      if (!res.ok || !data.success || !data.response) {
         setError(data.error ?? "Failed to generate song concept.");
         return;
       }
 
+      const originalVersion: SongVersion = {
+        id: 1,
+        label: "Original",
+        response: data.response,
+      };
+
       setResponse(data.response);
-    } catch {
+      setVersions([originalVersion]);
+      setActiveVersionId(originalVersion.id);
+    } catch (requestError) {
+      console.error("Generate song request failed:", requestError);
       setError("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleRevision = async (instruction: string) => {
+  const handleRevision = async (label: string, instruction: string) => {
     if (!response || isLoading) {
       return;
     }
@@ -206,20 +97,39 @@ export default function CreateSong() {
         }),
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as GenerateSongApiResponse;
 
-      if (!res.ok || !data.success) {
+      if (!res.ok || !data.success || !data.response) {
         setError(data.error ?? "Failed to revise song concept.");
         return;
       }
 
+      const newVersion: SongVersion = {
+        id: versions.length + 1,
+        label,
+        response: data.response,
+      };
+
+      setVersions((currentVersions) => [...currentVersions, newVersion]);
       setResponse(data.response);
-    } catch {
+      setActiveVersionId(newVersion.id);
+    } catch (requestError) {
+      console.error("Revise song request failed:", requestError);
       setError("Something went wrong while revising the song.");
     } finally {
       setIsLoading(false);
       setRevisionType("");
     }
+  };
+
+  const handleSelectVersion = (version: SongVersion) => {
+    if (isLoading) {
+      return;
+    }
+
+    setError("");
+    setResponse(version.response);
+    setActiveVersionId(version.id);
   };
 
   const songSections = response ? parseSongResponse(response) : [];
@@ -250,61 +160,13 @@ export default function CreateSong() {
 
       <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto max-w-3xl">
-          <section className="rounded-3xl border border-white/10 bg-[#292a2d] p-6 shadow-2xl shadow-black/25 sm:p-9">
-            <div className="text-center">
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-violet-300">
-                Start creating
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                Create a New Song
-              </h1>
-
-              <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-zinc-400">
-                Describe your idea, story, emotion, genre, or production
-                direction. Dozi will develop it into a complete song concept.
-              </p>
-            </div>
-
-            <div className="mt-8">
-              <label
-                htmlFor="songIdea"
-                className="block text-sm font-semibold text-zinc-200"
-              >
-                Describe your song idea
-              </label>
-
-              <textarea
-                id="songIdea"
-                value={songIdea}
-                onChange={(event) => setSongIdea(event.target.value)}
-                disabled={isLoading}
-                className="mt-3 min-h-44 w-full resize-y rounded-2xl border border-zinc-600 bg-[#1b1c1f] px-5 py-4 text-base leading-7 text-white outline-none transition placeholder:text-zinc-500 focus:border-violet-400 focus:ring-4 focus:ring-violet-500/15 disabled:cursor-not-allowed disabled:opacity-60"
-                placeholder="Example: A soulful R&B song about a father and daughter rebuilding their relationship after years apart..."
-              />
-
-              <div className="mt-2 flex items-center justify-between gap-4 text-sm text-zinc-500">
-                <span>Include as much or as little detail as you like.</span>
-                <span>{songIdea.length} characters</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={isLoading}
-                className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl bg-violet-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-violet-950/30 transition-colors hover:bg-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/30 disabled:cursor-not-allowed disabled:bg-violet-600/50 disabled:text-white/70"
-              >
-                {isLoading && (
-                  <span
-                    aria-hidden="true"
-                    className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                  />
-                )}
-
-                {isLoading ? "Generating..." : "Generate Song Concept"}
-              </button>
-            </div>
-          </section>
+          <SongInputCard
+            songIdea={songIdea}
+            isLoading={isLoading}
+            isRevising={Boolean(revisionType)}
+            onSongIdeaChange={setSongIdea}
+            onGenerate={handleGenerate}
+          />
 
           {error && (
             <div
@@ -317,77 +179,21 @@ export default function CreateSong() {
 
           {response && (
             <section className="mt-8">
-              <div className="rounded-3xl border border-violet-400/20 bg-gradient-to-r from-violet-500/15 to-fuchsia-500/10 px-6 py-6 shadow-2xl shadow-black/20 sm:px-8">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
-                  Dozi Song Architect
-                </p>
+              <SongResultCards sections={songSections} />
 
-                <h2 className="mt-2 text-2xl font-bold">
-                  Your AI-generated song concept is ready
-                </h2>
+              <VersionHistory
+                versions={versions}
+                activeVersionId={activeVersionId}
+                isLoading={isLoading}
+                onSelectVersion={handleSelectVersion}
+              />
 
-                <p className="mt-2 text-sm text-zinc-400">
-                  Review each section of the creative direction below.
-                </p>
-              </div>
-
-              <div className="mt-5 grid gap-5">
-                {songSections.map((section, index) => (
-                  <article
-                    key={`${section.heading}-${index}`}
-                    className="rounded-3xl border border-white/10 bg-[#292a2d] p-6 shadow-xl shadow-black/15 sm:p-8"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-sm font-bold text-violet-300">
-                        {getSectionIcon(section.heading)}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-bold text-white">
-                          {section.heading}
-                        </h3>
-
-                        <div className="mt-3 whitespace-pre-wrap text-base leading-8 text-zinc-300">
-                          {section.content}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              <div className="mt-8 rounded-3xl border border-white/10 bg-[#292a2d] p-6 shadow-xl shadow-black/15 sm:p-8">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
-                  Refine this concept
-                </p>
-
-                <h3 className="mt-2 text-2xl font-bold text-white">
-                  What should Dozi improve?
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-zinc-400">
-                  Choose one direction. Dozi will preserve the core idea and
-                  create a complete revised version.
-                </p>
-
-                <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {refinementButtons.map((option) => (
-                    <button
-                      key={option.label}
-                      type="button"
-                      onClick={() => handleRevision(option.instruction)}
-                      disabled={isLoading}
-                      className="rounded-2xl border border-white/10 bg-[#1b1c1f] px-5 py-4 text-left transition hover:border-violet-400/50 hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <span className="block font-semibold text-white">
-                        {isLoading && revisionType === option.instruction
-                          ? "Revising..."
-                          : option.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <RefinementPanel
+                options={refinementButtons}
+                isLoading={isLoading}
+                revisionType={revisionType}
+                onRevision={handleRevision}
+              />
             </section>
           )}
         </div>
