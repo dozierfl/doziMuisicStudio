@@ -11,7 +11,7 @@ import SongInputCard from "../components/SongInputCard";
 import SongResultCards from "../components/SongResultCards";
 import VersionHistory from "../components/VersionHistory";
 import {
-  clearSongProject,
+  deleteSongProject,
   loadSongProject,
   saveSongProject,
 } from "../components/lib/projectStorage";
@@ -90,15 +90,6 @@ function extractGeneratedTitle(responseText: string) {
     .trim();
 }
 
-function projectContainsWork(project: SongProject) {
-  return Boolean(
-    project.songIdea.trim() ||
-    project.response.trim() ||
-    project.versions.length > 0 ||
-    project.title.trim().toLowerCase() !== "untitled song",
-  );
-}
-
 export default function CreateSong() {
   const [project, setProject] = useState<SongProject>(createInitialProject);
 
@@ -110,11 +101,22 @@ export default function CreateSong() {
 
   useEffect(() => {
     const loadTimer = window.setTimeout(() => {
-      const savedProject = loadSongProject();
+      const searchParameters = new URLSearchParams(window.location.search);
 
-      setProject(savedProject ?? createEmptyProject());
+      const requestedProjectId = searchParameters.get("id");
+      const savedProject = loadSongProject(requestedProjectId);
+      const projectToLoad = savedProject ?? createEmptyProject();
+
+      saveSongProject(projectToLoad);
+      setProject(projectToLoad);
       setHasLoadedProject(true);
       setSaveStatus("saved");
+
+      window.history.replaceState(
+        {},
+        "",
+        `/create-song?id=${encodeURIComponent(projectToLoad.id)}`,
+      );
     }, 0);
 
     return () => {
@@ -194,37 +196,32 @@ export default function CreateSong() {
   };
 
   const handleNewProject = () => {
-    if (projectContainsWork(project)) {
-      const shouldCreateProject = window.confirm(
-        "Start a new song project? Your current project is saved in this browser, but only one project is supported until the project dashboard is added.",
-      );
+    const newProject = createEmptyProject();
 
-      if (!shouldCreateProject) {
-        return;
-      }
-    }
-
-    clearSongProject();
-    setProject(createEmptyProject());
+    saveSongProject(newProject);
+    setProject(newProject);
     setError("");
     setRevisionType("");
     setSaveStatus("saving");
+
+    window.history.pushState(
+      {},
+      "",
+      `/create-song?id=${encodeURIComponent(newProject.id)}`,
+    );
   };
 
   const handleDeleteProject = () => {
     const shouldDelete = window.confirm(
-      `Delete "${project.title || "Untitled Song"}"? This removes the current project from this browser.`,
+      `Delete "${project.title || "Untitled Song"}"? This cannot be undone.`,
     );
 
     if (!shouldDelete) {
       return;
     }
 
-    clearSongProject();
-    setProject(createEmptyProject());
-    setError("");
-    setRevisionType("");
-    setSaveStatus("saving");
+    deleteSongProject(project.id);
+    window.location.href = "/";
   };
 
   const handleGenerate = async () => {
@@ -397,7 +394,7 @@ export default function CreateSong() {
             href="/"
             className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:border-violet-400/60 hover:bg-violet-500/10 hover:text-white"
           >
-            Back Home
+            Project Dashboard
           </Link>
         </div>
       </header>

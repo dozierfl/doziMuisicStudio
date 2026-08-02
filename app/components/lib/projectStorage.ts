@@ -1,41 +1,134 @@
 import type { SongProject } from "../../types/songProject";
 
-const PROJECT_STORAGE_KEY = "dozi-current-project-v1";
+const PROJECTS_STORAGE_KEY = "dozi-song-projects-v1";
+const CURRENT_PROJECT_ID_KEY = "dozi-current-project-id-v1";
+const LEGACY_PROJECT_KEY = "dozi-current-project-v1";
 
-export function loadSongProject(): SongProject | null {
+function isValidProject(value: unknown): value is SongProject {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const project = value as Partial<SongProject>;
+
+  return (
+    typeof project.id === "string" &&
+    typeof project.title === "string" &&
+    typeof project.songIdea === "string" &&
+    typeof project.response === "string" &&
+    Array.isArray(project.versions) &&
+    typeof project.createdAt === "string" &&
+    typeof project.updatedAt === "string"
+  );
+}
+
+function sortProjects(projects: SongProject[]) {
+  return [...projects].sort((firstProject, secondProject) => {
+    const firstTime = new Date(firstProject.updatedAt).getTime();
+    const secondTime = new Date(secondProject.updatedAt).getTime();
+
+    return secondTime - firstTime;
+  });
+}
+
+function migrateLegacyProject() {
   if (typeof window === "undefined") {
-    return null;
+    return;
+  }
+
+  const existingProjects = window.localStorage.getItem(
+    PROJECTS_STORAGE_KEY,
+  );
+
+  if (existingProjects) {
+    return;
+  }
+
+  const legacyValue = window.localStorage.getItem(LEGACY_PROJECT_KEY);
+
+  if (!legacyValue) {
+    return;
   }
 
   try {
-    const savedProject = window.localStorage.getItem(PROJECT_STORAGE_KEY);
+    const legacyProject = JSON.parse(legacyValue) as unknown;
 
-    if (!savedProject) {
-      return null;
+    if (!isValidProject(legacyProject)) {
+      return;
     }
 
-    const project = JSON.parse(savedProject) as SongProject;
+    window.localStorage.setItem(
+      PROJECTS_STORAGE_KEY,
+      JSON.stringify([legacyProject]),
+    );
 
-    const isValidProject =
-      project &&
-      typeof project.id === "string" &&
-      typeof project.title === "string" &&
-      typeof project.songIdea === "string" &&
-      typeof project.response === "string" &&
-      Array.isArray(project.versions) &&
-      typeof project.createdAt === "string" &&
-      typeof project.updatedAt === "string";
+    window.localStorage.setItem(
+      CURRENT_PROJECT_ID_KEY,
+      legacyProject.id,
+    );
 
-    if (!isValidProject) {
-      console.error("Saved Dozi project has an invalid format.");
-      return null;
-    }
-
-    return project;
+    window.localStorage.removeItem(LEGACY_PROJECT_KEY);
   } catch (error) {
-    console.error("Failed to load the saved Dozi project:", error);
-    return null;
+    console.error("Failed to migrate the previous Dozi project:", error);
   }
+}
+
+export function loadSongProjects(): SongProject[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  migrateLegacyProject();
+
+  try {
+    const savedProjects = window.localStorage.getItem(
+      PROJECTS_STORAGE_KEY,
+    );
+
+    if (!savedProjects) {
+      return [];
+    }
+
+    const parsedProjects = JSON.parse(savedProjects) as unknown;
+
+    if (!Array.isArray(parsedProjects)) {
+      return [];
+    }
+
+    return sortProjects(parsedProjects.filter(isValidProject));
+  } catch (error) {
+    console.error("Failed to load Dozi projects:", error);
+    return [];
+  }
+}
+
+export function loadSongProject(
+  requestedProjectId?: string | null,
+): SongProject | null {
+  const projects = loadSongProjects();
+
+  const projectId =
+    requestedProjectId?.trim() || getCurrentProjectId();
+
+  if (projectId) {
+    const matchingProject = projects.find(
+      (project) => project.id === projectId,
+    );
+
+    if (matchingProject) {
+      setCurrentProjectId(matchingProject.id);
+      return matchingProject;
+    }
+  }
+
+  const mostRecentProject = projects[0];
+
+  if (mostRecentProject) {
+    setCurrentProjectId(mostRecentProject.id);
+    return mostRecentProject;
+  }
+
+  return null;
 }
 
 export function saveSongProject(project: SongProject) {
@@ -44,23 +137,78 @@ export function saveSongProject(project: SongProject) {
   }
 
   try {
-    window.localStorage.setItem(
-      PROJECT_STORAGE_KEY,
-      JSON.stringify(project),
+    const projects = loadSongProjects();
+    const existingIndex = projects.findIndex(
+      (savedProject) => savedProject.id === project.id,
     );
+
+    let updatedProjects: SongProject[];
+
+    if (existingIndex >= 0) {
+      updatedProjects = projects.map((savedProject) =>
+        savedProject.id === project.id ? project : savedProject,
+      );
+    } else {
+      updatedProjects = [...projects, project];
+    }
+
+    window.localStorage.setItem(
+      PROJECTS_STORAGE_KEY,
+      JSON.stringify(sortProjects(updatedProjects)),
+    );
+
+    setCurrentProjectId(project.id);
   } catch (error) {
     console.error("Failed to save the Dozi project:", error);
   }
 }
 
-export function clearSongProject() {
+export function deleteSongProject(projectId: string) {
   if (typeof window === "undefined") {
     return;
   }
 
   try {
-    window.localStorage.removeItem(PROJECT_STORAGE_KEY);
+    const remainingProjects = loadSongProjects().filter(
+      (project) => project.id !== projectId,
+    );
+
+    window.localStorage.setItem(
+      PROJECTS_STORAGE_KEY,
+      JSON.stringify(remainingProjects),
+    );
+
+    const currentProjectId = getCurrentProjectId();
+
+    if (currentProjectId === projectId) {
+      const nextProject = remainingProjects[0];
+
+      if (nextProject) {
+        setCurrentProjectId(nextProject.id);
+      } else {
+        window.localStorage.removeItem(CURRENT_PROJECT_ID_KEY);
+      }
+    }
   } catch (error) {
-    console.error("Failed to clear the saved Dozi project:", error);
+    console.error("Failed to delete the Dozi project:", error);
   }
+}
+
+export function getCurrentProjectId() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  return window.localStorage.getItem(CURRENT_PROJECT_ID_KEY);
+}
+
+export function setCurrentProjectId(projectId: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(
+    CURRENT_PROJECT_ID_KEY,
+    projectId,
+  );
 }
