@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import LyricsStudio from "../components/LyricsStudio";
 import ProjectHeader, {
   type ProjectSaveStatus,
 } from "../components/ProjectHeader";
@@ -10,6 +11,9 @@ import RefinementPanel from "../components/RefinementPanel";
 import SongInputCard from "../components/SongInputCard";
 import SongResultCards from "../components/SongResultCards";
 import VersionHistory from "../components/VersionHistory";
+import WorkspaceTabs, {
+  type WorkspaceStudio,
+} from "../components/WorkspaceTabs";
 import {
   deleteSongProject,
   loadSongProject,
@@ -100,6 +104,9 @@ export default function CreateSong() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [revisionType, setRevisionType] = useState("");
+  const [activeStudio, setActiveStudio] =
+    useState<WorkspaceStudio>("concept");
+  const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false);
   const [hasLoadedProject, setHasLoadedProject] = useState(false);
   const [saveStatus, setSaveStatus] = useState<ProjectSaveStatus>("saved");
 
@@ -203,6 +210,7 @@ export default function CreateSong() {
     setProject(newProject);
     setError("");
     setRevisionType("");
+    setActiveStudio("concept");
     setSaveStatus("saving");
 
     window.history.pushState(
@@ -364,7 +372,84 @@ export default function CreateSong() {
     }));
   };
 
+  const handleGenerateLyrics = async () => {
+    const conceptForLyrics = getCurrentAssetContent(project.concept);
+
+    if (!conceptForLyrics || isLoading) {
+      return;
+    }
+
+    setError("");
+    setIsLoading(true);
+    setIsGeneratingLyrics(true);
+
+    try {
+      const res = await fetch("/api/generate-song", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          generationType: "lyrics",
+          songIdea: project.songIdea,
+          currentConcept: conceptForLyrics,
+        }),
+      });
+
+      const data = (await res.json()) as GenerateSongApiResponse;
+
+      if (!res.ok || !data.success || !data.response) {
+        setError(data.error ?? "Failed to generate lyrics.");
+        return;
+      }
+
+      const generatedLyrics = data.response;
+
+      setProject((currentProject) => {
+        const nextVersionId = getNextVersionId(currentProject.lyrics);
+        const newVersion: CreativeAssetVersion = {
+          id: nextVersionId,
+          label:
+            currentProject.lyrics.versions.length === 0
+              ? "Original"
+              : `Draft ${nextVersionId}`,
+          content: generatedLyrics,
+        };
+
+        return {
+          ...currentProject,
+          lyrics: {
+            currentVersionId: newVersion.id,
+            versions: [...currentProject.lyrics.versions, newVersion],
+          },
+        };
+      });
+    } catch (requestError) {
+      console.error("Generate lyrics request failed:", requestError);
+      setError("Something went wrong while generating lyrics.");
+    } finally {
+      setIsLoading(false);
+      setIsGeneratingLyrics(false);
+    }
+  };
+
+  const handleSelectLyricsVersion = (version: CreativeAssetVersion) => {
+    if (isLoading) {
+      return;
+    }
+
+    setError("");
+    setProject((currentProject) => ({
+      ...currentProject,
+      lyrics: {
+        ...currentProject.lyrics,
+        currentVersionId: version.id,
+      },
+    }));
+  };
+
   const currentConcept = getCurrentAssetContent(project.concept);
+  const currentLyrics = getCurrentAssetContent(project.lyrics);
   const songSections = currentConcept
     ? parseSongResponse(currentConcept)
     : [];
@@ -420,18 +505,63 @@ export default function CreateSong() {
             onDeleteProject={handleDeleteProject}
           />
 
-          <SongInputCard
-            songIdea={project.songIdea}
-            isLoading={isLoading}
-            isRevising={Boolean(revisionType)}
-            onSongIdeaChange={(value) =>
-              setProject((currentProject) => ({
-                ...currentProject,
-                songIdea: value,
-              }))
-            }
-            onGenerate={handleGenerate}
+          <WorkspaceTabs
+            activeStudio={activeStudio}
+            conceptVersionCount={project.concept.versions.length}
+            lyricsVersionCount={project.lyrics.versions.length}
+            disabled={isLoading}
+            onSelectStudio={(studio) => {
+              setError("");
+              setActiveStudio(studio);
+            }}
           />
+
+          {activeStudio === "concept" ? (
+            <>
+              <SongInputCard
+                songIdea={project.songIdea}
+                isLoading={isLoading}
+                isRevising={Boolean(revisionType)}
+                onSongIdeaChange={(value) =>
+                  setProject((currentProject) => ({
+                    ...currentProject,
+                    songIdea: value,
+                  }))
+                }
+                onGenerate={handleGenerate}
+              />
+
+              {currentConcept && (
+                <section className="mt-8">
+                  <SongResultCards sections={songSections} />
+
+                  <VersionHistory
+                    versions={project.concept.versions}
+                    activeVersionId={project.concept.currentVersionId}
+                    isLoading={isLoading}
+                    onSelectVersion={handleSelectVersion}
+                  />
+
+                  <RefinementPanel
+                    options={refinementButtons}
+                    isLoading={isLoading}
+                    revisionType={revisionType}
+                    onRevision={handleRevision}
+                  />
+                </section>
+              )}
+            </>
+          ) : (
+            <LyricsStudio
+              hasConcept={Boolean(currentConcept)}
+              lyricsContent={currentLyrics}
+              versions={project.lyrics.versions}
+              currentVersionId={project.lyrics.currentVersionId}
+              isLoading={isGeneratingLyrics}
+              onGenerate={handleGenerateLyrics}
+              onSelectVersion={handleSelectLyricsVersion}
+            />
+          )}
 
           {error && (
             <div
@@ -440,26 +570,6 @@ export default function CreateSong() {
             >
               {error}
             </div>
-          )}
-
-          {currentConcept && (
-            <section className="mt-8">
-              <SongResultCards sections={songSections} />
-
-              <VersionHistory
-                versions={project.concept.versions}
-                activeVersionId={project.concept.currentVersionId}
-                isLoading={isLoading}
-                onSelectVersion={handleSelectVersion}
-              />
-
-              <RefinementPanel
-                options={refinementButtons}
-                isLoading={isLoading}
-                revisionType={revisionType}
-                onRevision={handleRevision}
-              />
-            </section>
           )}
         </div>
       </section>

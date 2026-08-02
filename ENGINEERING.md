@@ -41,3 +41,20 @@ assets while preserving all existing functionality.
 
 **Out of scope:** Lyrics, chord, and audio generation; voice cloning; and other
 new creative capabilities planned for later sprints.
+
+## Sprint 8.1 engineering brief
+
+**Objective:** Add a complete Lyrics Studio workflow backed by the versioned
+`project.lyrics` asset introduced in Sprint 8.0.
+
+**Success criteria:**
+
+- Lyrics are generated from the active concept.
+- Concepts and lyrics retain independent version histories.
+- Generated lyrics autosave and restore with the project.
+- Existing concept generation and refinement behavior remains compatible.
+- Prompt construction and Lyrics Studio behavior are independently testable.
+- `npm run verify` passes with no dashboard or workspace regressions.
+
+**Out of scope:** Manual lyric editing, targeted lyric refinement, chords,
+arrangement, audio generation, voice cloning, mixing, mastering, and video.

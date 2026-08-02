@@ -35,14 +35,51 @@ Commercial Potential (1-10)
 8
 `.trim();
 
+const generatedLyrics = `
+Song Title
+Echoes of Nolan
+
+Verse 1
+I found your picture by the doorway
+With the dust of all our yesterdays
+
+Pre-Chorus
+Every mile between us disappears
+
+Chorus
+We can light a fire in the dark
+Find our way back to the start
+
+Verse 2
+I hear your laughter in the hallway
+Like a melody I almost lost
+
+Bridge
+No more running from the years between us
+
+Final Chorus
+We can light a fire in the dark
+Build a home inside our hearts
+
+Outro
+I will meet you where you are
+`.trim();
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/generate-song", async (route) => {
+    const requestBody = route.request().postDataJSON() as {
+      generationType?: string;
+    };
+
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         success: true,
-        response: generatedConcept,
+        response:
+          requestBody.generationType === "lyrics"
+            ? generatedLyrics
+            : generatedConcept,
         model: "test-model",
         attempts: 1,
       }),
@@ -111,5 +148,32 @@ test("generates and restores a song project", async ({ page }) => {
     page.getByText(
       "A father reconnects with his daughter after years apart.",
     ),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: /Lyrics Studio/ }).click();
+
+  await page.getByRole("button", { name: "Generate Lyrics" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Verse 1" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("I found your picture by the doorway", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: /Lyrics Studio 1 version/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Saving project...")).toBeVisible();
+  await expect(page.getByText("✓ Project saved")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("tab", { name: /Lyrics Studio/ }).click();
+
+  await expect(
+    page.getByText("We can light a fire in the dark", {
+      exact: false,
+    }).first(),
   ).toBeVisible();
 });

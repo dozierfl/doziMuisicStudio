@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 
+import {
+  createGenerationPrompts,
+  type GenerationType,
+} from "./generationPrompts";
+
 const OPENROUTER_API_URL =
   "https://openrouter.ai/api/v1/chat/completions";
 
@@ -10,16 +15,8 @@ const MODEL =
 const REQUEST_TIMEOUT_MS = 25_000;
 const MAX_ATTEMPTS = 2;
 
-const REQUIRED_HEADINGS = [
-  "Song Title",
-  "Genre",
-  "Mood",
-  "Tempo",
-  "Concept",
-  "Production Notes",
-];
-
 interface GenerateSongRequest {
+  generationType?: unknown;
   songIdea?: string;
   currentConcept?: string;
   revisionInstruction?: string;
@@ -59,12 +56,28 @@ function delay(milliseconds: number) {
   });
 }
 
-function containsRequiredHeadings(response: string) {
-  const normalizedResponse = response.toLowerCase();
-
-  return REQUIRED_HEADINGS.every((heading) =>
-    normalizedResponse.includes(heading.toLowerCase()),
+function containsRequiredHeadings(
+  response: string,
+  requiredHeadings: string[],
+) {
+  const normalizedLines = response.split(/\r?\n/).map((line) =>
+    line
+      .trim()
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^\*\*(.*?)\*\*(.*)$/, "$1$2")
+      .trim()
+      .toLowerCase(),
   );
+
+  return requiredHeadings.every((heading) => {
+    const normalizedHeading = heading.toLowerCase();
+
+    return normalizedLines.some(
+      (line) =>
+        line === normalizedHeading ||
+        line.startsWith(`${normalizedHeading}:`),
+    );
+  });
 }
 
 function isRetryableStatus(status: number) {
@@ -97,11 +110,15 @@ async function callOpenRouter({
   apiKey,
   systemPrompt,
   userPrompt,
+  requiredHeadings,
+  artifactName,
   attempt,
 }: {
   apiKey: string;
   systemPrompt: string;
   userPrompt: string;
+  requiredHeadings: string[];
+  artifactName: "song concept" | "lyrics";
   attempt: number;
 }): Promise<ModelAttemptResult> {
   const controller = new AbortController();
@@ -204,12 +221,12 @@ async function callOpenRouter({
       return {
         success: false,
         model: data.model,
-        error: "The selected model returned no song concept.",
+        error: `The selected model returned no ${artifactName}.`,
         retryable: true,
       };
     }
 
-    if (!containsRequiredHeadings(generatedResponse)) {
+    if (!containsRequiredHeadings(generatedResponse, requiredHeadings)) {
       console.error("OpenRouter returned malformed song content:", {
         attempt,
         model: data.model,
@@ -220,7 +237,7 @@ async function callOpenRouter({
         success: false,
         model: data.model,
         error:
-          "The selected model did not return a complete Dozi song concept.",
+          `The selected model did not return complete Dozi ${artifactName}.`,
         retryable: true,
       };
     }
@@ -292,6 +309,24 @@ export async function POST(request: Request) {
   const currentConcept = body.currentConcept?.trim();
   const revisionInstruction =
     body.revisionInstruction?.trim();
+  const requestedGenerationType = body.generationType;
+
+  if (
+    requestedGenerationType !== undefined &&
+    requestedGenerationType !== "concept" &&
+    requestedGenerationType !== "lyrics"
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "generationType must be concept or lyrics.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const generationType: GenerationType =
+    requestedGenerationType ?? "concept";
 
   if (!songIdea) {
     return NextResponse.json(
@@ -303,83 +338,33 @@ export async function POST(request: Request) {
     );
   }
 
-  const isRevision = Boolean(
-    currentConcept && revisionInstruction,
-  );
+  if (generationType === "lyrics" && !currentConcept) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "currentConcept is required for lyrics generation.",
+      },
+      { status: 400 },
+    );
+  }
 
-  const systemPrompt = isRevision
-    ? `
-You are Dozi Song Architect, an experienced songwriter and music producer.
-
-Revise the existing song concept according to the requested change.
-
-Preserve the strongest ideas and central subject unless the requested revision specifically requires changing them.
-
-Return the complete revised song concept. Do not return commentary, safety classifications, analysis, or a list of suggestions.
-
-Use every one of these exact section headings:
-
-Song Title
-Genre
-Mood
-Tempo
-Key Themes
-Song Structure
-Concept
-Verse 1 Starter
-Chorus Starter
-Production Notes
-Commercial Potential (1-10)
-`.trim()
-    : `
-You are Dozi Song Architect, an experienced songwriter and music producer.
-
-Develop the user's idea into a structured, compelling song concept.
-
-Return only the completed song concept. Do not return commentary, safety classifications, analysis, or setup text.
-
-Use every one of these exact section headings:
-
-Song Title
-Genre
-Mood
-Tempo
-Key Themes
-Song Structure
-Concept
-Verse 1 Starter
-Chorus Starter
-Production Notes
-Commercial Potential (1-10)
-`.trim();
-
-  const userPrompt = isRevision
-    ? `
-ORIGINAL SONG IDEA:
-${songIdea}
-
-CURRENT SONG CONCEPT:
-${currentConcept}
-
-REQUESTED REVISION:
-${revisionInstruction}
-
-Create a complete revised version using every required section heading.
-`.trim()
-    : `
-Create a complete song concept from this idea:
-
-${songIdea}
-`.trim();
+  const prompts = createGenerationPrompts({
+    generationType,
+    songIdea,
+    currentConcept,
+    revisionInstruction,
+  });
 
   let finalError =
-    "Dozi could not generate a complete song concept.";
+    `Dozi could not generate complete ${prompts.artifactName}.`;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     const result = await callOpenRouter({
       apiKey,
-      systemPrompt,
-      userPrompt,
+      systemPrompt: prompts.systemPrompt,
+      userPrompt: prompts.userPrompt,
+      requiredHeadings: prompts.requiredHeadings,
+      artifactName: prompts.artifactName,
       attempt,
     });
 

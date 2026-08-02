@@ -1,5 +1,21 @@
 # Changelog
 
+## Sprint 8.1 — Lyrics Studio
+
+- Added Concept Studio and Lyrics Studio workspace navigation with independent
+  version counts.
+- Added AI lyric generation based on the active song concept while preserving
+  the existing concept-generation API contract.
+- Added reusable prompt construction for concept generation, concept
+  refinement, and structured lyric generation.
+- Added complete lyric sections, lyric version history, version selection, and
+  autosave restoration.
+- Strengthened generated-response validation to require exact section headings
+  while supporting standalone and inline heading formats.
+- Expanded the song parser with lyric section headings.
+- Added unit, component, and Playwright coverage for Lyrics Studio.
+- Verified the sprint with `npm run verify`.
+
 ## Sprint 8.0 — The Great Refactor
 
 - Replaced concept-specific project fields with reusable, versioned `concept`

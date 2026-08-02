@@ -87,6 +87,41 @@ Intro $\\rightarrow$ Verse 1 $\\rightarrow$ Chorus
     });
   });
 
+  it("separates generated lyrics into song sections", () => {
+    const response = `
+Verse 1
+I found your picture by the doorway
+
+Pre-Chorus
+Every mile between us disappears
+
+Chorus
+We can light a fire in the dark
+
+Final Chorus
+We can build a home inside our hearts
+`.trim();
+
+    expect(parseSongResponse(response)).toEqual([
+      {
+        heading: "Verse 1",
+        content: "I found your picture by the doorway",
+      },
+      {
+        heading: "Pre-Chorus",
+        content: "Every mile between us disappears",
+      },
+      {
+        heading: "Chorus",
+        content: "We can light a fire in the dark",
+      },
+      {
+        heading: "Final Chorus",
+        content: "We can build a home inside our hearts",
+      },
+    ]);
+  });
+
   it("places unrecognized content inside the default Song Concept section", () => {
     const sections = parseSongResponse(
       "A cinematic song about traveling through space.",
