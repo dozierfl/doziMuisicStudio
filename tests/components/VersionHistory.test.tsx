@@ -2,18 +2,18 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import VersionHistory from "../../app/components/VersionHistory";
-import type { SongVersion } from "../../app/types/songProject";
+import type { CreativeAssetVersion } from "../../app/types/songProject";
 
-const versions: SongVersion[] = [
+const versions: CreativeAssetVersion[] = [
   {
     id: 1,
     label: "Original",
-    response: "Original response",
+    content: "Original response",
   },
   {
     id: 2,
     label: "Bigger Chorus",
-    response: "Revised response",
+    content: "Revised response",
   },
 ];
 

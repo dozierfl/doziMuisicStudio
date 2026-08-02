@@ -9,6 +9,7 @@ import {
   saveSongProject,
 } from "./components/lib/projectStorage";
 import type { SongProject } from "./types/songProject";
+import { createEmptyCreativeAsset } from "./types/songProject";
 
 function createProjectId() {
   if (
@@ -28,9 +29,8 @@ function createEmptyProject(): SongProject {
     id: createProjectId(),
     title: "Untitled Song",
     songIdea: "",
-    response: "",
-    versions: [],
-    activeVersionId: null,
+    concept: createEmptyCreativeAsset(),
+    lyrics: createEmptyCreativeAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -205,7 +205,7 @@ export default function Home() {
                       </p>
 
                       <p className="mt-1 font-semibold text-zinc-200">
-                        {project.versions.length}
+                        {project.concept.versions.length}
                       </p>
                     </div>
 

@@ -1,0 +1,43 @@
+# Dozi Engineering Standard
+
+Every coding sprint follows the same delivery cycle.
+
+## Before implementation
+
+1. Write an engineering brief with an objective, success criteria, and explicit
+   out-of-scope work.
+2. Review the existing architecture, tests, persisted data, and public
+   interfaces before designing changes.
+3. Define compatibility requirements and migration behavior.
+
+## During implementation
+
+1. Prefer small, independently testable modules and shared domain helpers.
+2. Preserve user data and existing interfaces unless a planned migration says
+   otherwise.
+3. Avoid duplicated logic and unrelated feature work.
+4. Add automated coverage for new behavior and compatibility boundaries.
+
+## Sprint completion
+
+1. Run `npm run verify`.
+2. Review the final diff for regressions, duplication, and accidental files.
+3. Update `CHANGELOG.md`.
+4. Create a Git checkpoint only after verification succeeds.
+
+## Sprint 8.0 engineering brief
+
+**Objective:** Refactor the project architecture to support versioned creative
+assets while preserving all existing functionality.
+
+**Success criteria:**
+
+- Existing projects migrate automatically.
+- All current features continue to work.
+- No UI regressions.
+- `npm run verify` passes.
+- No duplicated logic.
+- No breaking API changes.
+
+**Out of scope:** Lyrics, chord, and audio generation; voice cloning; and other
+new creative capabilities planned for later sprints.

@@ -16,15 +16,20 @@ function createTestProject(
     id: "project-1",
     title: "Echoes of Nolan",
     songIdea: "A reflective R&B song.",
-    response: "Song Title\nEchoes of Nolan",
-    versions: [
-      {
-        id: 1,
-        label: "Original",
-        response: "Song Title\nEchoes of Nolan",
-      },
-    ],
-    activeVersionId: 1,
+    concept: {
+      currentVersionId: 1,
+      versions: [
+        {
+          id: 1,
+          label: "Original",
+          content: "Song Title\nEchoes of Nolan",
+        },
+      ],
+    },
+    lyrics: {
+      currentVersionId: null,
+      versions: [],
+    },
     createdAt: "2026-08-01T12:00:00.000Z",
     updatedAt: "2026-08-01T12:00:00.000Z",
     ...overrides,
@@ -96,5 +101,120 @@ describe("projectStorage", () => {
 
     expect(projects).toHaveLength(1);
     expect(projects[0].id).toBe("project-2");
+  });
+
+  it("transparently migrates projects from the legacy data model", () => {
+    window.localStorage.setItem(
+      "dozi-song-projects-v1",
+      JSON.stringify([
+        {
+          id: "legacy-project",
+          title: "Legacy Song",
+          songIdea: "An existing song idea.",
+          response: "Song Title\nLegacy Song",
+          versions: [
+            {
+              id: 1,
+              label: "Original",
+              response: "Song Title\nLegacy Song",
+            },
+          ],
+          activeVersionId: 1,
+          createdAt: "2026-07-01T12:00:00.000Z",
+          updatedAt: "2026-07-01T13:00:00.000Z",
+        },
+      ]),
+    );
+
+    const project = loadSongProject("legacy-project");
+
+    expect(project).toEqual({
+      id: "legacy-project",
+      title: "Legacy Song",
+      songIdea: "An existing song idea.",
+      concept: {
+        currentVersionId: 1,
+        versions: [
+          {
+            id: 1,
+            label: "Original",
+            content: "Song Title\nLegacy Song",
+          },
+        ],
+      },
+      lyrics: {
+        currentVersionId: null,
+        versions: [],
+      },
+      createdAt: "2026-07-01T12:00:00.000Z",
+      updatedAt: "2026-07-01T13:00:00.000Z",
+    });
+
+    expect(
+      JSON.parse(
+        window.localStorage.getItem("dozi-song-projects-v1") ?? "[]",
+      )[0],
+    ).not.toHaveProperty("response");
+  });
+
+  it("preserves an unsaved legacy current response during migration", () => {
+    window.localStorage.setItem(
+      "dozi-song-projects-v1",
+      JSON.stringify([
+        {
+          id: "legacy-project",
+          title: "Legacy Song",
+          songIdea: "An existing song idea.",
+          response: "A current response not present in history",
+          versions: [
+            {
+              id: 3,
+              label: "Original",
+              response: "An older response",
+            },
+          ],
+          activeVersionId: 3,
+          createdAt: "2026-07-01T12:00:00.000Z",
+          updatedAt: "2026-07-01T13:00:00.000Z",
+        },
+      ]),
+    );
+
+    const project = loadSongProject("legacy-project");
+
+    expect(project?.concept.currentVersionId).toBe(4);
+    expect(project?.concept.versions[1]).toEqual({
+      id: 4,
+      label: "Migrated current version",
+      content: "A current response not present in history",
+    });
+  });
+
+  it("migrates the original single-project storage key", () => {
+    window.localStorage.setItem(
+      "dozi-current-project-v1",
+      JSON.stringify({
+        id: "original-project",
+        title: "Original Project",
+        songIdea: "The earliest persisted format.",
+        response: "Song Title\nOriginal Project",
+        versions: [],
+        activeVersionId: null,
+        createdAt: "2026-06-01T12:00:00.000Z",
+        updatedAt: "2026-06-01T12:00:00.000Z",
+      }),
+    );
+
+    const project = loadSongProject();
+
+    expect(project?.id).toBe("original-project");
+    expect(project?.concept.versions).toEqual([
+      {
+        id: 1,
+        label: "Original",
+        content: "Song Title\nOriginal Project",
+      },
+    ]);
+    expect(window.localStorage.getItem("dozi-current-project-v1")).toBeNull();
   });
 });

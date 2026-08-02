@@ -1,12 +1,12 @@
 "use client";
 
-import type { SongVersion } from "../types/songProject";
+import type { CreativeAssetVersion } from "../types/songProject";
 
 interface VersionHistoryProps {
-  versions: SongVersion[];
+  versions: CreativeAssetVersion[];
   activeVersionId: number | null;
   isLoading: boolean;
-  onSelectVersion: (version: SongVersion) => void;
+  onSelectVersion: (version: CreativeAssetVersion) => void;
 }
 
 export default function VersionHistory({

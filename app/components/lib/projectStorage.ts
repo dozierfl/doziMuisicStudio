@@ -1,25 +1,181 @@
-import type { SongProject } from "../../types/songProject";
+import type {
+  CreativeAssetVersion,
+  SongProject,
+  VersionedCreativeAsset,
+} from "../../types/songProject";
+import { createEmptyCreativeAsset } from "../../types/songProject";
 
 const PROJECTS_STORAGE_KEY = "dozi-song-projects-v1";
 const CURRENT_PROJECT_ID_KEY = "dozi-current-project-id-v1";
 const LEGACY_PROJECT_KEY = "dozi-current-project-v1";
 
-function isValidProject(value: unknown): value is SongProject {
-  if (!value || typeof value !== "object") {
+interface LegacySongVersion {
+  id: number;
+  label: string;
+  response: string;
+}
+
+interface LegacySongProject {
+  id: string;
+  title: string;
+  songIdea: string;
+  response: string;
+  versions: LegacySongVersion[];
+  activeVersionId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object";
+}
+
+function isValidVersion(value: unknown): value is CreativeAssetVersion {
+  if (!isRecord(value)) {
     return false;
   }
 
-  const project = value as Partial<SongProject>;
+  return (
+    typeof value.id === "number" &&
+    Number.isFinite(value.id) &&
+    typeof value.label === "string" &&
+    typeof value.content === "string"
+  );
+}
+
+function isValidAsset(value: unknown): value is VersionedCreativeAsset {
+  if (!isRecord(value) || !Array.isArray(value.versions)) {
+    return false;
+  }
 
   return (
-    typeof project.id === "string" &&
-    typeof project.title === "string" &&
-    typeof project.songIdea === "string" &&
-    typeof project.response === "string" &&
-    Array.isArray(project.versions) &&
-    typeof project.createdAt === "string" &&
-    typeof project.updatedAt === "string"
+    (value.currentVersionId === null ||
+      (typeof value.currentVersionId === "number" &&
+        Number.isFinite(value.currentVersionId))) &&
+    value.versions.every(isValidVersion)
   );
+}
+
+function isValidProject(value: unknown): value is SongProject {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.songIdea === "string" &&
+    isValidAsset(value.concept) &&
+    isValidAsset(value.lyrics) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function isLegacyVersion(value: unknown): value is LegacySongVersion {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    Number.isFinite(value.id) &&
+    typeof value.label === "string" &&
+    typeof value.response === "string"
+  );
+}
+
+function isLegacyProject(value: unknown): value is LegacySongProject {
+  if (!isRecord(value) || !Array.isArray(value.versions)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.songIdea === "string" &&
+    typeof value.response === "string" &&
+    value.versions.every(isLegacyVersion) &&
+    (value.activeVersionId === null ||
+      (typeof value.activeVersionId === "number" &&
+        Number.isFinite(value.activeVersionId))) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function migrateLegacyConcept(
+  project: LegacySongProject,
+): VersionedCreativeAsset {
+  const versions = project.versions.map((version) => ({
+    id: version.id,
+    label: version.label,
+    content: version.response,
+  }));
+
+  if (!project.response) {
+    return {
+      currentVersionId: null,
+      versions,
+    };
+  }
+
+  const activeVersion = versions.find(
+    (version) => version.id === project.activeVersionId,
+  );
+
+  if (activeVersion?.content === project.response) {
+    return {
+      currentVersionId: activeVersion.id,
+      versions,
+    };
+  }
+
+  const matchingVersion = versions.find(
+    (version) => version.content === project.response,
+  );
+
+  if (matchingVersion) {
+    return {
+      currentVersionId: matchingVersion.id,
+      versions,
+    };
+  }
+
+  const migratedVersion: CreativeAssetVersion = {
+    id:
+      versions.reduce(
+        (highestId, version) => Math.max(highestId, version.id),
+        0,
+      ) + 1,
+    label: versions.length === 0 ? "Original" : "Migrated current version",
+    content: project.response,
+  };
+
+  return {
+    currentVersionId: migratedVersion.id,
+    versions: [...versions, migratedVersion],
+  };
+}
+
+function migrateProject(value: unknown): SongProject | null {
+  if (isValidProject(value)) {
+    return value;
+  }
+
+  if (!isLegacyProject(value)) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    title: value.title,
+    songIdea: value.songIdea,
+    concept: migrateLegacyConcept(value),
+    lyrics: createEmptyCreativeAsset(),
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+  };
 }
 
 function sortProjects(projects: SongProject[]) {
@@ -29,6 +185,13 @@ function sortProjects(projects: SongProject[]) {
 
     return secondTime - firstTime;
   });
+}
+
+function storeProjects(projects: SongProject[]) {
+  window.localStorage.setItem(
+    PROJECTS_STORAGE_KEY,
+    JSON.stringify(projects),
+  );
 }
 
 function migrateLegacyProject() {
@@ -51,22 +214,14 @@ function migrateLegacyProject() {
   }
 
   try {
-    const legacyProject = JSON.parse(legacyValue) as unknown;
+    const legacyProject = migrateProject(JSON.parse(legacyValue) as unknown);
 
-    if (!isValidProject(legacyProject)) {
+    if (!legacyProject) {
       return;
     }
 
-    window.localStorage.setItem(
-      PROJECTS_STORAGE_KEY,
-      JSON.stringify([legacyProject]),
-    );
-
-    window.localStorage.setItem(
-      CURRENT_PROJECT_ID_KEY,
-      legacyProject.id,
-    );
-
+    storeProjects([legacyProject]);
+    setCurrentProjectId(legacyProject.id);
     window.localStorage.removeItem(LEGACY_PROJECT_KEY);
   } catch (error) {
     console.error("Failed to migrate the previous Dozi project:", error);
@@ -95,7 +250,15 @@ export function loadSongProjects(): SongProject[] {
       return [];
     }
 
-    return sortProjects(parsedProjects.filter(isValidProject));
+    const migratedProjects = sortProjects(
+      parsedProjects
+        .map(migrateProject)
+        .filter((project): project is SongProject => project !== null),
+    );
+
+    storeProjects(migratedProjects);
+
+    return migratedProjects;
   } catch (error) {
     console.error("Failed to load Dozi projects:", error);
     return [];
@@ -142,21 +305,14 @@ export function saveSongProject(project: SongProject) {
       (savedProject) => savedProject.id === project.id,
     );
 
-    let updatedProjects: SongProject[];
+    const updatedProjects =
+      existingIndex >= 0
+        ? projects.map((savedProject) =>
+            savedProject.id === project.id ? project : savedProject,
+          )
+        : [...projects, project];
 
-    if (existingIndex >= 0) {
-      updatedProjects = projects.map((savedProject) =>
-        savedProject.id === project.id ? project : savedProject,
-      );
-    } else {
-      updatedProjects = [...projects, project];
-    }
-
-    window.localStorage.setItem(
-      PROJECTS_STORAGE_KEY,
-      JSON.stringify(sortProjects(updatedProjects)),
-    );
-
+    storeProjects(sortProjects(updatedProjects));
     setCurrentProjectId(project.id);
   } catch (error) {
     console.error("Failed to save the Dozi project:", error);
@@ -173,10 +329,7 @@ export function deleteSongProject(projectId: string) {
       (project) => project.id !== projectId,
     );
 
-    window.localStorage.setItem(
-      PROJECTS_STORAGE_KEY,
-      JSON.stringify(remainingProjects),
-    );
+    storeProjects(remainingProjects);
 
     const currentProjectId = getCurrentProjectId();
 

@@ -17,7 +17,13 @@ import {
 } from "../components/lib/projectStorage";
 import { refinementButtons } from "../components/lib/refinementButtons";
 import { parseSongResponse } from "../components/lib/songParser";
-import type { SongProject, SongVersion } from "../types/songProject";
+import {
+  createEmptyCreativeAsset,
+  getCurrentAssetContent,
+  getNextVersionId,
+  type CreativeAssetVersion,
+  type SongProject,
+} from "../types/songProject";
 
 interface GenerateSongApiResponse {
   success?: boolean;
@@ -45,9 +51,8 @@ function createEmptyProject(): SongProject {
     id: createProjectId(),
     title: "Untitled Song",
     songIdea: "",
-    response: "",
-    versions: [],
-    activeVersionId: null,
+    concept: createEmptyCreativeAsset(),
+    lyrics: createEmptyCreativeAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -58,9 +63,8 @@ function createInitialProject(): SongProject {
     id: "",
     title: "Untitled Song",
     songIdea: "",
-    response: "",
-    versions: [],
-    activeVersionId: null,
+    concept: createEmptyCreativeAsset(),
+    lyrics: createEmptyCreativeAsset(),
     createdAt: "",
     updatedAt: "",
   };
@@ -128,9 +132,8 @@ export default function CreateSong() {
     id: projectId,
     title: projectTitle,
     songIdea,
-    response,
-    versions,
-    activeVersionId,
+    concept,
+    lyrics,
     createdAt,
   } = project;
 
@@ -150,9 +153,8 @@ export default function CreateSong() {
         id: projectId,
         title: projectTitle.trim() || "Untitled Song",
         songIdea,
-        response,
-        versions,
-        activeVersionId,
+        concept,
+        lyrics,
         createdAt,
         updatedAt: savedAt,
       };
@@ -178,14 +180,13 @@ export default function CreateSong() {
       window.clearTimeout(saveTimer);
     };
   }, [
-    activeVersionId,
+    concept,
     createdAt,
     hasLoadedProject,
     projectId,
     projectTitle,
-    response,
     songIdea,
-    versions,
+    lyrics,
   ]);
 
   const handleProjectRename = (title: string) => {
@@ -254,10 +255,10 @@ export default function CreateSong() {
 
       const generatedResponse = data.response;
 
-      const originalVersion: SongVersion = {
+      const originalVersion: CreativeAssetVersion = {
         id: 1,
         label: "Original",
-        response: generatedResponse,
+        content: generatedResponse,
       };
 
       setProject((currentProject) => {
@@ -272,9 +273,10 @@ export default function CreateSong() {
         return {
           ...currentProject,
           title: generatedTitle || currentProject.title || "Untitled Song",
-          response: generatedResponse,
-          versions: [originalVersion],
-          activeVersionId: originalVersion.id,
+          concept: {
+            currentVersionId: originalVersion.id,
+            versions: [originalVersion],
+          },
         };
       });
     } catch (requestError) {
@@ -287,7 +289,9 @@ export default function CreateSong() {
   };
 
   const handleRevision = async (label: string, instruction: string) => {
-    if (!project.response || isLoading) {
+    const currentConcept = getCurrentAssetContent(project.concept);
+
+    if (!currentConcept || isLoading) {
       return;
     }
 
@@ -303,7 +307,7 @@ export default function CreateSong() {
         },
         body: JSON.stringify({
           songIdea: project.songIdea,
-          currentConcept: project.response,
+          currentConcept,
           revisionInstruction: instruction,
         }),
       });
@@ -315,24 +319,23 @@ export default function CreateSong() {
         return;
       }
 
-      setProject((currentProject) => {
-        const nextVersionId =
-          currentProject.versions.reduce(
-            (highestId, version) => Math.max(highestId, version.id),
-            0,
-          ) + 1;
+      const revisedResponse = data.response;
 
-        const newVersion: SongVersion = {
+      setProject((currentProject) => {
+        const nextVersionId = getNextVersionId(currentProject.concept);
+
+        const newVersion: CreativeAssetVersion = {
           id: nextVersionId,
           label,
-          response: data.response as string,
+          content: revisedResponse,
         };
 
         return {
           ...currentProject,
-          response: data.response as string,
-          versions: [...currentProject.versions, newVersion],
-          activeVersionId: newVersion.id,
+          concept: {
+            currentVersionId: newVersion.id,
+            versions: [...currentProject.concept.versions, newVersion],
+          },
         };
       });
     } catch (requestError) {
@@ -345,7 +348,7 @@ export default function CreateSong() {
     }
   };
 
-  const handleSelectVersion = (version: SongVersion) => {
+  const handleSelectVersion = (version: CreativeAssetVersion) => {
     if (isLoading) {
       return;
     }
@@ -354,13 +357,16 @@ export default function CreateSong() {
 
     setProject((currentProject) => ({
       ...currentProject,
-      response: version.response,
-      activeVersionId: version.id,
+      concept: {
+        ...currentProject.concept,
+        currentVersionId: version.id,
+      },
     }));
   };
 
-  const songSections = project.response
-    ? parseSongResponse(project.response)
+  const currentConcept = getCurrentAssetContent(project.concept);
+  const songSections = currentConcept
+    ? parseSongResponse(currentConcept)
     : [];
 
   if (!hasLoadedProject) {
@@ -407,7 +413,7 @@ export default function CreateSong() {
             title={project.title}
             createdAt={project.createdAt}
             updatedAt={project.updatedAt}
-            versionCount={project.versions.length}
+            versionCount={project.concept.versions.length}
             saveStatus={saveStatus}
             onRename={handleProjectRename}
             onNewProject={handleNewProject}
@@ -436,13 +442,13 @@ export default function CreateSong() {
             </div>
           )}
 
-          {project.response && (
+          {currentConcept && (
             <section className="mt-8">
               <SongResultCards sections={songSections} />
 
               <VersionHistory
-                versions={project.versions}
-                activeVersionId={project.activeVersionId}
+                versions={project.concept.versions}
+                activeVersionId={project.concept.currentVersionId}
                 isLoading={isLoading}
                 onSelectVersion={handleSelectVersion}
               />
