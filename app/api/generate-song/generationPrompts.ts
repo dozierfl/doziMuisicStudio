@@ -1,14 +1,24 @@
-export type GenerationType = "concept" | "lyrics";
+import {
+  formatChordComplexity,
+  formatHarmonyStyle,
+  type ChordComplexity,
+  type HarmonyStyle,
+} from "../../types/harmony";
+
+export type GenerationType = "concept" | "lyrics" | "chords";
 
 export interface GenerationPromptInput {
   generationType: GenerationType;
   songIdea: string;
   currentConcept?: string;
+  currentLyrics?: string;
   revisionInstruction?: string;
+  chordComplexity?: ChordComplexity;
+  harmonyStyle?: HarmonyStyle;
 }
 
 export interface GenerationPrompts {
-  artifactName: "song concept" | "lyrics";
+  artifactName: "song concept" | "lyrics" | "chord progression";
   requiredHeadings: string[];
   systemPrompt: string;
   userPrompt: string;
@@ -39,6 +49,18 @@ const LYRICS_HEADINGS = [
   "Outro",
 ];
 
+const CHORD_HEADINGS = [
+  "Key",
+  "Harmonic Direction",
+  "Verse",
+  "Pre-Chorus",
+  "Chorus",
+  "Verse 2",
+  "Bridge",
+  "Roman Numeral Analysis",
+  "Why It Works",
+];
+
 function formatHeadings(headings: string[]) {
   return headings.join("\n");
 }
@@ -47,8 +69,59 @@ export function createGenerationPrompts({
   generationType,
   songIdea,
   currentConcept,
+  currentLyrics,
   revisionInstruction,
+  chordComplexity = "intermediate",
+  harmonyStyle = "follow-concept",
 }: GenerationPromptInput): GenerationPrompts {
+  if (generationType === "chords") {
+    const complexityGuidance: Record<ChordComplexity, string> = {
+      beginner:
+        "Use accessible triads, familiar diatonic movement, and guitarist/keyboard-friendly chord shapes. Avoid extensions and difficult alterations.",
+      intermediate:
+        "Use tasteful seventh chords, add9 colors, suspensions, inversions, and occasional secondary dominants while keeping the progression playable.",
+      advanced:
+        "Use sophisticated extensions, altered dominants, modal interchange, passing chords, voice-leading, and reharmonization where musically appropriate.",
+    };
+
+    return {
+      artifactName: "chord progression",
+      requiredHeadings: CHORD_HEADINGS,
+      systemPrompt: `
+You are Dozi Chord & Harmony Studio, an expert composer, arranger, and music educator.
+
+Create a professional harmonic plan that supports the supplied concept and lyrics. Choose a singable key and make every section reinforce the song's genre, emotional arc, melody space, and lyrical intensity.
+
+Requested complexity: ${formatChordComplexity(chordComplexity)}.
+${complexityGuidance[chordComplexity]}
+
+Requested harmonic style: ${formatHarmonyStyle(harmonyStyle)}.
+When following the song concept, infer the genre from the concept. Otherwise, intentionally shape the harmony around the requested style without changing the song's identity.
+
+Write chord progressions in bar notation, for example: | Gmaj7 | Em7 | Cadd9 | Dsus4 |.
+Include useful Roman numeral analysis and a concise educational explanation of the emotional function, tension, release, and any notable harmonic devices.
+
+Return only the completed harmony plan. Do not return commentary, markdown fences, or setup text.
+
+Use every one of these exact section headings:
+
+${formatHeadings(CHORD_HEADINGS)}
+`.trim(),
+      userPrompt: `
+ORIGINAL SONG IDEA:
+${songIdea}
+
+ACTIVE SONG CONCEPT:
+${currentConcept}
+
+ACTIVE LYRICS:
+${currentLyrics}
+
+Create a complete ${formatChordComplexity(chordComplexity).toLowerCase()} harmony plan in the ${formatHarmonyStyle(harmonyStyle)} direction using every required section heading.
+`.trim(),
+    };
+  }
+
   if (generationType === "lyrics") {
     return {
       artifactName: "lyrics",

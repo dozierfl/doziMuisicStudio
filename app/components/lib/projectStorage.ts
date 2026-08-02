@@ -26,6 +26,8 @@ interface LegacySongProject {
   updatedAt: string;
 }
 
+type PreChordsSongProject = Omit<SongProject, "chords">;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
 }
@@ -62,6 +64,24 @@ function isValidProject(value: unknown): value is SongProject {
   }
 
   return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.songIdea === "string" &&
+    isValidAsset(value.concept) &&
+    isValidAsset(value.lyrics) &&
+    isValidAsset(value.chords) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function isPreChordsProject(value: unknown): value is PreChordsSongProject {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    !("chords" in value) &&
     typeof value.id === "string" &&
     typeof value.title === "string" &&
     typeof value.songIdea === "string" &&
@@ -163,6 +183,13 @@ function migrateProject(value: unknown): SongProject | null {
     return value;
   }
 
+  if (isPreChordsProject(value)) {
+    return {
+      ...value,
+      chords: createEmptyCreativeAsset(),
+    };
+  }
+
   if (!isLegacyProject(value)) {
     return null;
   }
@@ -173,6 +200,7 @@ function migrateProject(value: unknown): SongProject | null {
     songIdea: value.songIdea,
     concept: migrateLegacyConcept(value),
     lyrics: createEmptyCreativeAsset(),
+    chords: createEmptyCreativeAsset(),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };

@@ -58,3 +58,23 @@ new creative capabilities planned for later sprints.
 
 **Out of scope:** Manual lyric editing, targeted lyric refinement, chords,
 arrangement, audio generation, voice cloning, mixing, mastering, and video.
+
+## Sprint 9 engineering brief
+
+**Objective:** Make Dozi a music composition platform by generating
+professional, versioned harmony from the active concept and lyrics.
+
+**Success criteria:**
+
+- Existing projects transparently gain an empty chord asset.
+- Users can generate Beginner, Intermediate, or Advanced harmony.
+- Harmony can follow the concept or target a supported genre direction.
+- Results include a key, section progressions, Roman numeral analysis, and an
+  explanation of why the harmony works.
+- Concepts, lyrics, and chords retain independent version histories.
+- Chord versions autosave and restore with the project.
+- Existing concept and lyrics API behavior remains backward compatible.
+- `npm run verify` passes with no dashboard or workspace regressions.
+
+**Out of scope:** Playback, looping, transposition, metronome, MIDI and audio
+rendering, arrangement, voice cloning, mixing, mastering, and video.

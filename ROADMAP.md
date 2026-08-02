@@ -1,0 +1,26 @@
+# Dozi Release Roadmap
+
+Releases describe the product capabilities delivered to users. Engineering
+sprints and their implementation briefs are tracked separately in
+`ENGINEERING.md`.
+
+| Release | Product milestone | Status |
+| --- | --- | --- |
+| v0.4 | Multi-project Workspace | Complete |
+| v0.5 | Lyrics Studio | Complete |
+| v0.6 | Chord & Harmony Studio | Sprint complete |
+| v0.7 | Arrangement Studio | Planned |
+| v0.8 | AI Production Pipeline | Planned |
+| v0.9 | Voice & Audio Integration | Planned |
+| v1.0 | Public Launch | Planned |
+
+## v0.6 — Chord & Harmony Studio
+
+- Generate harmony from the active concept and lyrics.
+- Choose Beginner, Intermediate, or Advanced complexity.
+- Follow the song concept or target a supported genre direction.
+- Review section progressions, Roman numeral analysis, and harmonic reasoning.
+- Preserve and compare independent chord versions.
+
+Interactive playback, looping, transposition, and metronome tools are deferred
+to a future interactive-music milestone.

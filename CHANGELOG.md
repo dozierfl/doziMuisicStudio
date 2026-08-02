@@ -1,5 +1,23 @@
 # Changelog
 
+## Sprint 9 — Chord & Harmony Studio
+
+- Added a versioned `project.chords` creative asset with transparent migration
+  for Sprint 8 and earlier projects.
+- Added Chord & Harmony Studio as the third project workspace.
+- Added Beginner, Intermediate, and Advanced harmony complexity levels.
+- Added concept-aware, Commercial Pop, Country, R&B, Gospel, Neo-Soul, and
+  Acoustic Ballad harmonic directions.
+- Added structured keys, section progressions, Roman numeral analysis, and
+  educational explanations of harmonic tension and resolution.
+- Added independent chord version labels, selection, autosave, and restoration.
+- Extended the existing generation API without breaking concept or lyrics
+  requests.
+- Added migration, prompt, parser, component, and browser regression coverage.
+- Added the Dozi release roadmap and recorded Chord & Harmony Studio as the
+  planned v0.6 product milestone.
+- Verified the sprint with `npm run verify`.
+
 ## Sprint 8.1 — Lyrics Studio
 
 - Added Concept Studio and Lyrics Studio workspace navigation with independent

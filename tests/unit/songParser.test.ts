@@ -122,6 +122,41 @@ We can build a home inside our hearts
     ]);
   });
 
+  it("separates a harmony plan into progressions and analysis", () => {
+    const response = `
+Key
+G Major
+
+Harmonic Direction
+Warm R&B harmony with smooth voice-leading.
+
+Verse
+| Gmaj7 | Em7 | Cadd9 | D13 |
+
+Roman Numeral Analysis
+Imaj7 - vi7 - IVadd9 - V13
+
+Why It Works
+The dominant extension creates tension before resolving home.
+`.trim();
+
+    const sections = parseSongResponse(response);
+
+    expect(sections).toContainEqual({
+      heading: "Verse",
+      content: "| Gmaj7 | Em7 | Cadd9 | D13 |",
+    });
+    expect(sections).toContainEqual({
+      heading: "Roman Numeral Analysis",
+      content: "Imaj7 - vi7 - IVadd9 - V13",
+    });
+    expect(sections).toContainEqual({
+      heading: "Why It Works",
+      content:
+        "The dominant extension creates tension before resolving home.",
+    });
+  });
+
   it("places unrecognized content inside the default Song Concept section", () => {
     const sections = parseSongResponse(
       "A cinematic song about traveling through space.",

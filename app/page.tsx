@@ -31,6 +31,7 @@ function createEmptyProject(): SongProject {
     songIdea: "",
     concept: createEmptyCreativeAsset(),
     lyrics: createEmptyCreativeAsset(),
+    chords: createEmptyCreativeAsset(),
     createdAt: now,
     updatedAt: now,
   };

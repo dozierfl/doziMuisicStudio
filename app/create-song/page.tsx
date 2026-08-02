@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import ChordHarmonyStudio from "../components/ChordHarmonyStudio";
 import LyricsStudio from "../components/LyricsStudio";
 import ProjectHeader, {
   type ProjectSaveStatus,
@@ -21,6 +22,12 @@ import {
 } from "../components/lib/projectStorage";
 import { refinementButtons } from "../components/lib/refinementButtons";
 import { parseSongResponse } from "../components/lib/songParser";
+import {
+  formatChordComplexity,
+  formatHarmonyStyle,
+  type ChordComplexity,
+  type HarmonyStyle,
+} from "../types/harmony";
 import {
   createEmptyCreativeAsset,
   getCurrentAssetContent,
@@ -57,6 +64,7 @@ function createEmptyProject(): SongProject {
     songIdea: "",
     concept: createEmptyCreativeAsset(),
     lyrics: createEmptyCreativeAsset(),
+    chords: createEmptyCreativeAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -69,6 +77,7 @@ function createInitialProject(): SongProject {
     songIdea: "",
     concept: createEmptyCreativeAsset(),
     lyrics: createEmptyCreativeAsset(),
+    chords: createEmptyCreativeAsset(),
     createdAt: "",
     updatedAt: "",
   };
@@ -107,6 +116,7 @@ export default function CreateSong() {
   const [activeStudio, setActiveStudio] =
     useState<WorkspaceStudio>("concept");
   const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false);
+  const [isGeneratingChords, setIsGeneratingChords] = useState(false);
   const [hasLoadedProject, setHasLoadedProject] = useState(false);
   const [saveStatus, setSaveStatus] = useState<ProjectSaveStatus>("saved");
 
@@ -141,6 +151,7 @@ export default function CreateSong() {
     songIdea,
     concept,
     lyrics,
+    chords,
     createdAt,
   } = project;
 
@@ -162,6 +173,7 @@ export default function CreateSong() {
         songIdea,
         concept,
         lyrics,
+        chords,
         createdAt,
         updatedAt: savedAt,
       };
@@ -194,6 +206,7 @@ export default function CreateSong() {
     projectTitle,
     songIdea,
     lyrics,
+    chords,
   ]);
 
   const handleProjectRename = (title: string) => {
@@ -448,8 +461,89 @@ export default function CreateSong() {
     }));
   };
 
+  const handleGenerateChords = async (
+    complexity: ChordComplexity,
+    style: HarmonyStyle,
+  ) => {
+    const conceptForChords = getCurrentAssetContent(project.concept);
+    const lyricsForChords = getCurrentAssetContent(project.lyrics);
+
+    if (!conceptForChords || !lyricsForChords || isLoading) {
+      return;
+    }
+
+    setError("");
+    setIsLoading(true);
+    setIsGeneratingChords(true);
+
+    try {
+      const res = await fetch("/api/generate-song", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          generationType: "chords",
+          songIdea: project.songIdea,
+          currentConcept: conceptForChords,
+          currentLyrics: lyricsForChords,
+          chordComplexity: complexity,
+          harmonyStyle: style,
+        }),
+      });
+
+      const data = (await res.json()) as GenerateSongApiResponse;
+
+      if (!res.ok || !data.success || !data.response) {
+        setError(data.error ?? "Failed to generate a chord progression.");
+        return;
+      }
+
+      const generatedChords = data.response;
+
+      setProject((currentProject) => {
+        const nextVersionId = getNextVersionId(currentProject.chords);
+        const newVersion: CreativeAssetVersion = {
+          id: nextVersionId,
+          label: `${formatHarmonyStyle(style)} · ${formatChordComplexity(complexity)}`,
+          content: generatedChords,
+        };
+
+        return {
+          ...currentProject,
+          chords: {
+            currentVersionId: newVersion.id,
+            versions: [...currentProject.chords.versions, newVersion],
+          },
+        };
+      });
+    } catch (requestError) {
+      console.error("Generate chords request failed:", requestError);
+      setError("Something went wrong while generating chords.");
+    } finally {
+      setIsLoading(false);
+      setIsGeneratingChords(false);
+    }
+  };
+
+  const handleSelectChordVersion = (version: CreativeAssetVersion) => {
+    if (isLoading) {
+      return;
+    }
+
+    setError("");
+    setProject((currentProject) => ({
+      ...currentProject,
+      chords: {
+        ...currentProject.chords,
+        currentVersionId: version.id,
+      },
+    }));
+  };
+
   const currentConcept = getCurrentAssetContent(project.concept);
   const currentLyrics = getCurrentAssetContent(project.lyrics);
+  const currentChords = getCurrentAssetContent(project.chords);
   const songSections = currentConcept
     ? parseSongResponse(currentConcept)
     : [];
@@ -509,6 +603,7 @@ export default function CreateSong() {
             activeStudio={activeStudio}
             conceptVersionCount={project.concept.versions.length}
             lyricsVersionCount={project.lyrics.versions.length}
+            chordVersionCount={project.chords.versions.length}
             disabled={isLoading}
             onSelectStudio={(studio) => {
               setError("");
@@ -551,7 +646,7 @@ export default function CreateSong() {
                 </section>
               )}
             </>
-          ) : (
+          ) : activeStudio === "lyrics" ? (
             <LyricsStudio
               hasConcept={Boolean(currentConcept)}
               lyricsContent={currentLyrics}
@@ -560,6 +655,17 @@ export default function CreateSong() {
               isLoading={isGeneratingLyrics}
               onGenerate={handleGenerateLyrics}
               onSelectVersion={handleSelectLyricsVersion}
+            />
+          ) : (
+            <ChordHarmonyStudio
+              hasConcept={Boolean(currentConcept)}
+              hasLyrics={Boolean(currentLyrics)}
+              chordContent={currentChords}
+              versions={project.chords.versions}
+              currentVersionId={project.chords.currentVersionId}
+              isLoading={isGeneratingChords}
+              onGenerate={handleGenerateChords}
+              onSelectVersion={handleSelectChordVersion}
             />
           )}
 

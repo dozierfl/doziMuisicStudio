@@ -49,4 +49,25 @@ describe("createGenerationPrompts", () => {
       "A father reconnects with his daughter.",
     );
   });
+
+  it("builds advanced genre-aware harmony prompts from concept and lyrics", () => {
+    const prompts = createGenerationPrompts({
+      generationType: "chords",
+      songIdea: "A reflective soul song.",
+      currentConcept: "A soulful R&B reconciliation song in a hopeful mood.",
+      currentLyrics: "Verse 1\nI found your picture by the doorway",
+      chordComplexity: "advanced",
+      harmonyStyle: "r-and-b",
+    });
+
+    expect(prompts.artifactName).toBe("chord progression");
+    expect(prompts.requiredHeadings).toContain("Roman Numeral Analysis");
+    expect(prompts.requiredHeadings).toContain("Why It Works");
+    expect(prompts.systemPrompt).toContain("Requested complexity: Advanced");
+    expect(prompts.systemPrompt).toContain("Requested harmonic style: R&B");
+    expect(prompts.userPrompt).toContain("ACTIVE LYRICS");
+    expect(prompts.userPrompt).toContain(
+      "I found your picture by the doorway",
+    );
+  });
 });

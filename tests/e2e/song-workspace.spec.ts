@@ -65,6 +65,35 @@ Outro
 I will meet you where you are
 `.trim();
 
+const generatedChords = `
+Key
+G Major
+
+Harmonic Direction
+Advanced R&B harmony with warm extensions and smooth voice-leading.
+
+Verse
+| Gmaj9 | Em11 | Cmaj9 | D13 |
+
+Pre-Chorus
+| Em9 | Cmaj9 | Am11 | D13 |
+
+Chorus
+| Gmaj9 | D/F# | Em11 | Cmaj9 |
+
+Verse 2
+| Gmaj9 | Em11 | Cmaj9 | D13 |
+
+Bridge
+| Am11 | Cmaj9 | Bm7 | E7alt |
+
+Roman Numeral Analysis
+Imaj9 - vi11 - IVmaj9 - V13
+
+Why It Works
+The extended tonic creates warmth while the altered bridge dominant raises emotional tension before the final chorus.
+`.trim();
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/generate-song", async (route) => {
     const requestBody = route.request().postDataJSON() as {
@@ -79,7 +108,9 @@ test.beforeEach(async ({ page }) => {
         response:
           requestBody.generationType === "lyrics"
             ? generatedLyrics
-            : generatedConcept,
+            : requestBody.generationType === "chords"
+              ? generatedChords
+              : generatedConcept,
         model: "test-model",
         attempts: 1,
       }),
@@ -175,5 +206,30 @@ test("generates and restores a song project", async ({ page }) => {
     page.getByText("We can light a fire in the dark", {
       exact: false,
     }).first(),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: /Chord & Harmony Studio/ }).click();
+  await page.getByText("Advanced", { exact: true }).click();
+  await page.getByLabel("Harmonic style").selectOption("r-and-b");
+  await page.getByRole("button", { name: "Generate Chords" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Harmonic Direction" }),
+  ).toBeVisible();
+  await expect(page.getByText("| Gmaj9 | Em11 | Cmaj9 | D13 |").first()).toBeVisible();
+  await expect(
+    page.getByText(/altered bridge dominant raises emotional tension/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /R&B · Advanced/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Saving project...")).toBeVisible();
+  await expect(page.getByText("✓ Project saved")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("tab", { name: /Chord & Harmony Studio/ }).click();
+
+  await expect(
+    page.getByText("Imaj9 - vi11 - IVmaj9 - V13"),
   ).toBeVisible();
 });

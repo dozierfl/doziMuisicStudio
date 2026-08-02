@@ -30,6 +30,10 @@ function createTestProject(
       currentVersionId: null,
       versions: [],
     },
+    chords: {
+      currentVersionId: null,
+      versions: [],
+    },
     createdAt: "2026-08-01T12:00:00.000Z",
     updatedAt: "2026-08-01T12:00:00.000Z",
     ...overrides,
@@ -146,6 +150,10 @@ describe("projectStorage", () => {
         currentVersionId: null,
         versions: [],
       },
+      chords: {
+        currentVersionId: null,
+        versions: [],
+      },
       createdAt: "2026-07-01T12:00:00.000Z",
       updatedAt: "2026-07-01T13:00:00.000Z",
     });
@@ -187,6 +195,29 @@ describe("projectStorage", () => {
       id: 4,
       label: "Migrated current version",
       content: "A current response not present in history",
+    });
+  });
+
+  it("adds an empty chord asset to Sprint 8 projects", () => {
+    const sprintEightProject = createTestProject();
+    const projectWithoutChords: Partial<SongProject> = {
+      ...sprintEightProject,
+    };
+
+    delete projectWithoutChords.chords;
+
+    window.localStorage.setItem(
+      "dozi-song-projects-v1",
+      JSON.stringify([projectWithoutChords]),
+    );
+
+    const project = loadSongProject(sprintEightProject.id);
+
+    expect(project?.concept).toEqual(sprintEightProject.concept);
+    expect(project?.lyrics).toEqual(sprintEightProject.lyrics);
+    expect(project?.chords).toEqual({
+      currentVersionId: null,
+      versions: [],
     });
   });
 

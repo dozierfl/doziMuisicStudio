@@ -4,6 +4,12 @@ import {
   createGenerationPrompts,
   type GenerationType,
 } from "./generationPrompts";
+import {
+  CHORD_COMPLEXITIES,
+  HARMONY_STYLES,
+  type ChordComplexity,
+  type HarmonyStyle,
+} from "../../types/harmony";
 
 const OPENROUTER_API_URL =
   "https://openrouter.ai/api/v1/chat/completions";
@@ -19,7 +25,10 @@ interface GenerateSongRequest {
   generationType?: unknown;
   songIdea?: string;
   currentConcept?: string;
+  currentLyrics?: string;
   revisionInstruction?: string;
+  chordComplexity?: unknown;
+  harmonyStyle?: unknown;
 }
 
 interface OpenRouterError {
@@ -118,7 +127,7 @@ async function callOpenRouter({
   systemPrompt: string;
   userPrompt: string;
   requiredHeadings: string[];
-  artifactName: "song concept" | "lyrics";
+  artifactName: "song concept" | "lyrics" | "chord progression";
   attempt: number;
 }): Promise<ModelAttemptResult> {
   const controller = new AbortController();
@@ -307,6 +316,7 @@ export async function POST(request: Request) {
 
   const songIdea = body.songIdea?.trim();
   const currentConcept = body.currentConcept?.trim();
+  const currentLyrics = body.currentLyrics?.trim();
   const revisionInstruction =
     body.revisionInstruction?.trim();
   const requestedGenerationType = body.generationType;
@@ -314,12 +324,13 @@ export async function POST(request: Request) {
   if (
     requestedGenerationType !== undefined &&
     requestedGenerationType !== "concept" &&
-    requestedGenerationType !== "lyrics"
+    requestedGenerationType !== "lyrics" &&
+    requestedGenerationType !== "chords"
   ) {
     return NextResponse.json(
       {
         success: false,
-        error: "generationType must be concept or lyrics.",
+        error: "generationType must be concept, lyrics, or chords.",
       },
       { status: 400 },
     );
@@ -348,11 +359,65 @@ export async function POST(request: Request) {
     );
   }
 
+  if (generationType === "chords" && (!currentConcept || !currentLyrics)) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "currentConcept and currentLyrics are required for chord generation.",
+      },
+      { status: 400 },
+    );
+  }
+
+  let chordComplexity: ChordComplexity = "intermediate";
+  let harmonyStyle: HarmonyStyle = "follow-concept";
+
+  if (generationType === "chords") {
+    const requestedChordComplexity =
+      body.chordComplexity ?? chordComplexity;
+    const requestedHarmonyStyle = body.harmonyStyle ?? harmonyStyle;
+
+    if (
+      typeof requestedChordComplexity !== "string" ||
+      !CHORD_COMPLEXITIES.includes(
+        requestedChordComplexity as ChordComplexity,
+      )
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "chordComplexity must be beginner, intermediate, or advanced.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (
+      typeof requestedHarmonyStyle !== "string" ||
+      !HARMONY_STYLES.includes(requestedHarmonyStyle as HarmonyStyle)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "harmonyStyle is not supported.",
+        },
+        { status: 400 },
+      );
+    }
+
+    chordComplexity = requestedChordComplexity as ChordComplexity;
+    harmonyStyle = requestedHarmonyStyle as HarmonyStyle;
+  }
+
   const prompts = createGenerationPrompts({
     generationType,
     songIdea,
     currentConcept,
+    currentLyrics,
     revisionInstruction,
+    chordComplexity,
+    harmonyStyle,
   });
 
   let finalError =
