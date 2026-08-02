@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
@@ -52,6 +53,7 @@ function formatDate(value: string) {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [projects, setProjects] = useState<SongProject[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
 
@@ -71,13 +73,13 @@ export default function Home() {
 
     saveSongProject(newProject);
 
-    window.location.href = `/create-song?id=${encodeURIComponent(
+    router.push(`/create-song?id=${encodeURIComponent(
       newProject.id,
-    )}`;
+    )}`);
   };
 
   const handleOpenProject = (projectId: string) => {
-    window.location.href = `/create-song?id=${encodeURIComponent(projectId)}`;
+    router.push(`/create-song?id=${encodeURIComponent(projectId)}`);
   };
 
   const handleDeleteProject = (project: SongProject) => {

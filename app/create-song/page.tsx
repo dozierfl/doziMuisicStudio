@@ -252,10 +252,12 @@ export default function CreateSong() {
         return;
       }
 
+      const generatedResponse = data.response;
+
       const originalVersion: SongVersion = {
         id: 1,
         label: "Original",
-        response: data.response,
+        response: generatedResponse,
       };
 
       setProject((currentProject) => {
@@ -264,13 +266,13 @@ export default function CreateSong() {
           currentProject.title.trim().toLowerCase() === "untitled song";
 
         const generatedTitle = isUntitled
-          ? extractGeneratedTitle(data.response)
+          ? extractGeneratedTitle(generatedResponse)
           : "";
 
         return {
           ...currentProject,
           title: generatedTitle || currentProject.title || "Untitled Song",
-          response: data.response,
+          response: generatedResponse,
           versions: [originalVersion],
           activeVersionId: originalVersion.id,
         };

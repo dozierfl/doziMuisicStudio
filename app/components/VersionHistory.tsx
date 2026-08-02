@@ -48,6 +48,9 @@ export default function VersionHistory({
               onClick={() => onSelectVersion(version)}
               disabled={isLoading}
               aria-pressed={isActive}
+              aria-label={`Version ${version.id} ${version.label}${
+                isActive ? " Currently viewing" : ""
+              }`}
               className={`rounded-2xl border px-5 py-4 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 isActive
                   ? "border-violet-400 bg-violet-500/15"
