@@ -778,7 +778,7 @@ export default function CreateSong() {
               onSelectVersion={handleSelectArrangementVersion}
             />
           ) : (
-            <VoiceStudio hasLyrics={Boolean(currentLyrics)} hasArrangement={Boolean(currentArrangement)} asset={project.voice} isLoading={isGeneratingVoice} onGenerate={handleGenerateVoice} onSelect={handleSelectVoiceVersion} onUpdate={handleUpdateVoiceVersion} onDelete={handleDeleteVoiceVersion} />
+            <VoiceStudio hasLyrics={Boolean(currentLyrics)} hasArrangement={Boolean(currentArrangement)} lyrics={currentLyrics} chords={currentChords} arrangement={currentArrangement} asset={project.voice} isLoading={isGeneratingVoice} onGenerate={handleGenerateVoice} onSelect={handleSelectVoiceVersion} onUpdate={handleUpdateVoiceVersion} onDelete={handleDeleteVoiceVersion} />
           )}
 
           {error && (

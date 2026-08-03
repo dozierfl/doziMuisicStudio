@@ -297,11 +297,15 @@ test("generates and restores a song project", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Arrangement Studio 1 version/ })).toBeVisible();
 
   await page.getByRole("tab", { name: /Voice Studio/ }).click();
+  await page.getByRole("button", { name: "Generate Vocal Composition" }).click();
+  await expect(page.getByLabel("Vocal composition guide")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lead Vocal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "High Harmony" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Soul Female/ })).toBeVisible();
   await page.getByRole("button", { name: /Soul Female/ }).click();
   await page.getByLabel("Generate section").selectOption("chorus");
   await page.getByLabel("Emotion").fill("88");
-  await page.getByRole("button", { name: "Generate Vocal" }).click();
+  await page.getByRole("button", { name: "Generate Vocal", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Preview Player" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Export WAV" })).toBeVisible();
   await expect(page.getByText(/Version 1 · chorus/)).toBeVisible();

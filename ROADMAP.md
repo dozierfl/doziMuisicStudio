@@ -42,6 +42,8 @@ mastering are deferred to later production milestones.
 - Direct expression, emotion, aggression, breathiness, pitch, vibrato, timing,
   dynamics, and pronunciation.
 - Generate full-song or section vocal takes through a provider abstraction.
+- Compose lyric-aligned lead, harmony, and background-vocal scores with explicit
+  MIDI pitch, beat timing, duration, velocity, and a playable guide render.
 - Preview, compare, restore, rename, favorite, and delete vocal versions.
 - Export WAV audio and generation metadata.
 

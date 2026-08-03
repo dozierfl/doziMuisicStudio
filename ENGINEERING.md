@@ -114,6 +114,9 @@ versioned vocal performances behind a provider-neutral voice architecture.
   conversion workflow when `KITS_API_KEY` is configured.
 - Users can select normalized voice profiles and direct nine performance traits.
 - Full-song and independent section generation create restorable vocal versions.
+- A provider-independent Vocal Composition Engine aligns lyric syllables to
+  pitches and timing, then creates lead, high/low harmony, and background parts.
+- Vocal compositions include a playable polyphonic guide for score review.
 - Generated audio supports playback, seeking, volume, looping, WAV export, and
   metadata export.
 - Version takes can be restored, renamed, deleted, and favorited.

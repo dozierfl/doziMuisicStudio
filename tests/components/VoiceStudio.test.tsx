@@ -10,7 +10,7 @@ describe("VoiceStudio", () => {
   it("loads voices and sends section performance controls", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => ({ voices: [voice] }) }));
     const onGenerate = vi.fn();
-    render(<VoiceStudio hasLyrics hasArrangement asset={{ currentVersionId: null, versions: [] }} isLoading={false} onGenerate={onGenerate} onSelect={() => undefined} onUpdate={() => undefined} onDelete={() => undefined} />);
+    render(<VoiceStudio hasLyrics hasArrangement lyrics="Chorus\nWe can light a fire" chords="Key\nG Major" arrangement="Tempo: 88 BPM" asset={{ currentVersionId: null, versions: [] }} isLoading={false} onGenerate={onGenerate} onSelect={() => undefined} onUpdate={() => undefined} onDelete={() => undefined} />);
     await waitFor(() => expect(screen.getByRole("button", { name: /Soul Female/ })).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText("Generate section"), { target: { value: "chorus" } });
     fireEvent.change(screen.getByLabelText("Emotion"), { target: { value: "88" } });

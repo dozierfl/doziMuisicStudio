@@ -1,5 +1,17 @@
 # Changelog
 
+## Sprint 11 — Voice Studio (In Progress)
+
+- Added a provider-neutral Voice Studio with versioned vocal takes, performance
+  controls, preview, and export workflows.
+- Added `VoiceProviderManager`, a local demo provider, and the first production
+  adapter for Kits.AI guide-vocal conversion.
+- Added a Vocal Composition Engine that aligns lyric syllables to pitch and
+  timing and generates lead, high-harmony, low-harmony, and background parts.
+- Added a polyphonic WAV guide renderer for reviewing the generated vocal score.
+- Added provider, composition, migration, component, and browser coverage.
+
+
 ## Sprint 10 — Arrangement Studio
 
 - Added a versioned `project.arrangement` asset with transparent Sprint 9

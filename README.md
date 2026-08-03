@@ -32,6 +32,12 @@ Kits' current API performs voice conversion rather than text-to-singing. Select
 a Kits voice and upload a WAV, MP3, or FLAC guide vocal in Voice Studio. Dozi
 submits the conversion and polls the Kits job until its output is available.
 
+Voice Studio's Vocal Composition Engine generates a provider-independent score
+from the active lyrics, chords, and arrangement. It aligns syllables to MIDI
+pitches and beat timing, composes lead/harmony/background parts, and renders a
+guide WAV. The guide is for pitch and timing review; intelligible pronunciation
+and natural vocal timbre remain the selected singing provider's responsibility.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
