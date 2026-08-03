@@ -616,13 +616,13 @@ export default function CreateSong() {
     setProject((currentProject) => ({ ...currentProject, arrangement: { ...currentProject.arrangement, currentVersionId: version.id } }));
   };
 
-  const handleGenerateVoice = async (selectedVoice: VoiceProfile, section: VocalSection, settings: VocalSettings) => {
+  const handleGenerateVoice = async (selectedVoice: VoiceProfile, section: VocalSection, settings: VocalSettings, sourceAudioDataUrl?: string) => {
     const lyrics = getCurrentAssetContent(project.lyrics);
     const arrangement = getCurrentAssetContent(project.arrangement);
     if (!lyrics || !arrangement || isLoading) return;
     setError(""); setIsLoading(true); setIsGeneratingVoice(true);
     try {
-      const response = await fetch("/api/voice/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: selectedVoice.providerId, voiceId: selectedVoice.id, lyrics, arrangement, section, settings }) });
+      const response = await fetch("/api/voice/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: selectedVoice.providerId, voiceId: selectedVoice.id, lyrics, arrangement, section, settings, sourceAudioDataUrl }) });
       const data = await response.json() as { success?: boolean; error?: string; audio?: { audioBase64: string; mimeType: string; fileName: string; durationSeconds: number; providerId: string } };
       if (!response.ok || !data.success || !data.audio) { setError(data.error ?? "Failed to generate vocal audio."); return; }
       setProject((currentProject) => {

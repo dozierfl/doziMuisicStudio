@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   if (!isSettings(settings)) return NextResponse.json({ success: false, error: "Every vocal setting must be between 0 and 100." }, { status: 400 });
   try {
     const provider = getVoiceProvider(typeof body.providerId === "string" ? body.providerId : undefined);
-    const audio = await provider.generateVoice({ voiceId, lyrics, arrangement, section, settings });
+    const sourceAudioDataUrl = typeof body.sourceAudioDataUrl === "string" ? body.sourceAudioDataUrl : undefined;
+    const audio = await provider.generateVocals({ voiceId, lyrics, arrangement, section, settings, sourceAudioDataUrl });
     return NextResponse.json({ success: true, audio, demo: provider.isDemo });
   } catch (error) {
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Voice generation failed." }, { status: 502 });

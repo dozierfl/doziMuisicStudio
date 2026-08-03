@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getVoiceProviders } from "../../../lib/voice/providerRegistry";
+import { getVoiceProviderManager } from "../../../lib/voice/providerRegistry";
 
 export async function GET() {
-  const providers = getVoiceProviders();
-  const voices = (await Promise.all(providers.map((provider) => provider.listVoices()))).flat();
+  const manager = getVoiceProviderManager();
+  const providers = manager.listProviders();
+  const voices = await manager.listVoices();
   return NextResponse.json({ success: true, providers: providers.map(({ id, name, isDemo }) => ({ id, name, isDemo })), voices });
 }

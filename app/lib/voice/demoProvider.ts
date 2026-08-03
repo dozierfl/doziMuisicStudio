@@ -44,9 +44,10 @@ export const demoVoiceProvider: VoiceProvider = {
   name: "Dozi Local Demo",
   isDemo: true,
   async listVoices() { return VOICES; },
-  generateVoice: generate,
+  generateVocals: generate,
   async previewVoice(voiceId) { return generate({ voiceId, lyrics: "Voice preview", arrangement: "", section: "full-song", settings: { expression: 50, emotion: 50, aggressiveness: 50, breathiness: 50, pitchStability: 50, vibrato: 50, timing: 50, dynamics: 50, pronunciation: 50 } }); },
   regenerateSection: generate,
+  async getGenerationStatus(jobId) { return { jobId, status: "success" }; },
   async exportAudio(audio, format) {
     if (format !== "wav") throw new Error("The local demo provider exports WAV only. Connect a production provider for MP3 export.");
     return audio;

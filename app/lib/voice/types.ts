@@ -6,6 +6,7 @@ export interface VoiceGenerationRequest {
   arrangement: string;
   section: VocalSection;
   settings: VocalSettings;
+  sourceAudioDataUrl?: string;
 }
 
 export interface GeneratedVoiceAudio {
@@ -14,6 +15,14 @@ export interface GeneratedVoiceAudio {
   fileName: string;
   durationSeconds: number;
   providerId: string;
+  jobId?: string;
+}
+
+export interface VoiceGenerationStatus {
+  jobId: string;
+  status: "running" | "success" | "error" | "cancelled";
+  audio?: GeneratedVoiceAudio;
+  error?: string;
 }
 
 export interface VoiceProvider {
@@ -21,8 +30,9 @@ export interface VoiceProvider {
   name: string;
   isDemo: boolean;
   listVoices(): Promise<VoiceProfile[]>;
-  generateVoice(request: VoiceGenerationRequest): Promise<GeneratedVoiceAudio>;
+  generateVocals(request: VoiceGenerationRequest): Promise<GeneratedVoiceAudio>;
   previewVoice(voiceId: string): Promise<GeneratedVoiceAudio>;
+  getGenerationStatus(jobId: string): Promise<VoiceGenerationStatus>;
   regenerateSection(request: VoiceGenerationRequest): Promise<GeneratedVoiceAudio>;
   exportAudio(audio: GeneratedVoiceAudio, format: "wav" | "mp3"): Promise<GeneratedVoiceAudio>;
 }

@@ -45,5 +45,7 @@ mastering are deferred to later production milestones.
 - Preview, compare, restore, rename, favorite, and delete vocal versions.
 - Export WAV audio and generation metadata.
 
-A local demo provider supports development and validation without paid credits.
-Production AI singing and MP3 export require a licensed provider integration.
+A Voice Provider Manager keeps the workspace vendor-neutral. Kits.AI is the
+first production adapter and accepts a guide vocal for asynchronous voice
+conversion when `KITS_API_KEY` is configured; a local demo provider supports
+development without paid credits.

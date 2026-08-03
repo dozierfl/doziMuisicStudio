@@ -8,7 +8,7 @@ interface VoiceStudioProps {
   hasArrangement: boolean;
   asset: VoiceAsset;
   isLoading: boolean;
-  onGenerate: (voice: VoiceProfile, section: VocalSection, settings: VocalSettings) => void;
+  onGenerate: (voice: VoiceProfile, section: VocalSection, settings: VocalSettings, sourceAudioDataUrl?: string) => void;
   onSelect: (version: VoiceVersion) => void;
   onUpdate: (version: VoiceVersion) => void;
   onDelete: (version: VoiceVersion) => void;
@@ -30,6 +30,7 @@ export default function VoiceStudio({ hasLyrics, hasArrangement, asset, isLoadin
   const [section, setSection] = useState<VocalSection>("full-song");
   const [settings, setSettings] = useState<VocalSettings>(DEFAULT_VOCAL_SETTINGS);
   const [libraryError, setLibraryError] = useState("");
+  const [sourceAudioDataUrl, setSourceAudioDataUrl] = useState("");
   const currentVersion = getCurrentVoiceVersion(asset);
 
   useEffect(() => {
@@ -42,7 +43,8 @@ export default function VoiceStudio({ hasLyrics, hasArrangement, asset, isLoadin
   }, []);
 
   const selectedVoice = voices.find((voice) => voice.id === selectedVoiceId);
-  const canGenerate = Boolean(hasLyrics && hasArrangement && selectedVoice);
+  const needsGuideVocal = selectedVoice?.providerId === "kits";
+  const canGenerate = Boolean(hasLyrics && hasArrangement && selectedVoice && (!needsGuideVocal || sourceAudioDataUrl));
 
   return (
     <section aria-labelledby="voice-studio-heading">
@@ -77,7 +79,8 @@ export default function VoiceStudio({ hasLyrics, hasArrangement, asset, isLoadin
         <div className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
           {CONTROL_LABELS.map(([key, label]) => <label key={key} className="text-sm text-zinc-300"><span className="flex justify-between"><span>{label}</span><span>{settings[key]}</span></span><input aria-label={label} type="range" min="0" max="100" value={settings[key]} onChange={(event) => setSettings((current) => ({ ...current, [key]: Number(event.target.value) }))} className="mt-2 w-full accent-cyan-500" /></label>)}
         </div>
-        <button type="button" disabled={!canGenerate || isLoading} onClick={() => selectedVoice && onGenerate(selectedVoice, section, settings)} className="mt-7 rounded-xl bg-cyan-700 px-5 py-3 font-semibold hover:bg-cyan-600 disabled:opacity-50">{isLoading ? "Generating Vocal..." : "Generate Vocal"}</button>
+        {needsGuideVocal && <label className="mt-7 block text-sm font-semibold">Guide vocal audio (WAV, MP3, or FLAC)<input aria-label="Guide vocal audio" type="file" accept="audio/wav,audio/mpeg,audio/flac" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return setSourceAudioDataUrl(""); const reader = new FileReader(); reader.onload = () => setSourceAudioDataUrl(String(reader.result)); reader.readAsDataURL(file); }} className="mt-2 block w-full rounded-xl border border-white/15 bg-[#1b1c1f] px-4 py-3 text-sm" /><span className="mt-2 block text-xs font-normal text-zinc-400">Kits converts an existing vocal performance; it does not generate singing directly from lyrics.</span></label>}
+        <button type="button" disabled={!canGenerate || isLoading} onClick={() => selectedVoice && onGenerate(selectedVoice, section, settings, sourceAudioDataUrl || undefined)} className="mt-7 rounded-xl bg-cyan-700 px-5 py-3 font-semibold hover:bg-cyan-600 disabled:opacity-50">{isLoading ? "Generating Vocal..." : "Generate Vocal"}</button>
         {(!hasLyrics || !hasArrangement) && <p className="mt-3 text-sm text-cyan-200">Complete lyrics and an arrangement before generating vocals.</p>}
       </section>
 

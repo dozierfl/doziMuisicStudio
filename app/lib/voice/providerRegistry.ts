@@ -1,12 +1,13 @@
 import { demoVoiceProvider } from "./demoProvider";
-import type { VoiceProvider } from "./types";
+import { KitsProvider } from "./kitsProvider";
+import { VoiceProviderManager } from "./VoiceProviderManager";
 
-const providers: VoiceProvider[] = [demoVoiceProvider];
+const manager = new VoiceProviderManager().register(demoVoiceProvider);
+if (process.env.KITS_API_KEY) manager.register(new KitsProvider(process.env.KITS_API_KEY));
 
-export function getVoiceProviders() { return providers; }
+export function getVoiceProviderManager() { return manager; }
+export function getVoiceProviders() { return manager.listProviders(); }
 
 export function getVoiceProvider(providerId?: string) {
-  const provider = providers.find((candidate) => candidate.id === providerId) ?? providers[0];
-  if (!provider) throw new Error("No voice provider is configured.");
-  return provider;
+  return manager.get(providerId ?? "dozi-demo");
 }

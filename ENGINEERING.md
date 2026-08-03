@@ -108,8 +108,10 @@ versioned vocal performances behind a provider-neutral voice architecture.
 **Success criteria:**
 
 - Existing projects transparently gain an empty voice asset.
-- Voice providers implement one interface for listing, previewing, generating,
-  regenerating sections, and exporting audio.
+- `VoiceProviderManager` routes a common `generateVocals`, `listVoices`,
+  `previewVoice`, and `getGenerationStatus` contract without UI vendor coupling.
+- Kits.AI is the first production adapter and uses its supported guide-vocal
+  conversion workflow when `KITS_API_KEY` is configured.
 - Users can select normalized voice profiles and direct nine performance traits.
 - Full-song and independent section generation create restorable vocal versions.
 - Generated audio supports playback, seeking, volume, looping, WAV export, and

@@ -16,6 +16,22 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Voice providers
+
+Voice Studio uses `VoiceProviderManager`, so provider-specific API contracts do
+not leak into the workspace UI. The local demo provider is always available.
+
+To enable the Kits.AI adapter, create an API token in Kits and add it to
+`.env.local` (never commit the token):
+
+```bash
+KITS_API_KEY=your_kits_api_token
+```
+
+Kits' current API performs voice conversion rather than text-to-singing. Select
+a Kits voice and upload a WAV, MP3, or FLAC guide vocal in Voice Studio. Dozi
+submits the conversion and polls the Kits job until its output is available.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

@@ -15,6 +15,6 @@ describe("VoiceStudio", () => {
     fireEvent.change(screen.getByLabelText("Generate section"), { target: { value: "chorus" } });
     fireEvent.change(screen.getByLabelText("Emotion"), { target: { value: "88" } });
     fireEvent.click(screen.getByRole("button", { name: "Generate Vocal" }));
-    expect(onGenerate).toHaveBeenCalledWith(voice, "chorus", expect.objectContaining({ emotion: 88 }));
+    expect(onGenerate).toHaveBeenCalledWith(voice, "chorus", expect.objectContaining({ emotion: 88 }), undefined);
   });
 });
