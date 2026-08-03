@@ -10,8 +10,8 @@ sprints and their implementation briefs are tracked separately in
 | v0.5 | Lyrics Studio | Complete |
 | v0.6 | Chord & Harmony Studio | Sprint complete |
 | v0.7 | Arrangement Studio | Sprint complete |
-| v0.8 | AI Production Pipeline | Planned |
-| v0.9 | Voice & Audio Integration | Planned |
+| v0.8 | Voice Studio | In progress |
+| v0.9 | Instrument Generation Studio | Planned |
 | v1.0 | Public Launch | Planned |
 
 ## v0.6 — Chord & Harmony Studio
@@ -35,3 +35,15 @@ to a future interactive-music milestone.
 
 MIDI, audio and stem rendering, session-player execution, vocals, mixing, and
 mastering are deferred to later production milestones.
+
+## v0.8 — Voice Studio
+
+- Select normalized voice profiles through a provider-neutral library.
+- Direct expression, emotion, aggression, breathiness, pitch, vibrato, timing,
+  dynamics, and pronunciation.
+- Generate full-song or section vocal takes through a provider abstraction.
+- Preview, compare, restore, rename, favorite, and delete vocal versions.
+- Export WAV audio and generation metadata.
+
+A local demo provider supports development and validation without paid credits.
+Production AI singing and MP3 export require a licensed provider integration.

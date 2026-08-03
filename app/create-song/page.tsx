@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import ChordHarmonyStudio from "../components/ChordHarmonyStudio";
 import ArrangementStudio from "../components/ArrangementStudio";
+import VoiceStudio from "../components/VoiceStudio";
 import LyricsStudio from "../components/LyricsStudio";
 import ProjectHeader, {
   type ProjectSaveStatus,
@@ -40,6 +41,7 @@ import {
   type CreativeAssetVersion,
   type SongProject,
 } from "../types/songProject";
+import { createEmptyVoiceAsset, type VocalSection, type VocalSettings, type VoiceProfile, type VoiceVersion } from "../types/voice";
 
 interface GenerateSongApiResponse {
   success?: boolean;
@@ -71,6 +73,7 @@ function createEmptyProject(): SongProject {
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
+    voice: createEmptyVoiceAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -85,6 +88,7 @@ function createInitialProject(): SongProject {
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
+    voice: createEmptyVoiceAsset(),
     createdAt: "",
     updatedAt: "",
   };
@@ -125,6 +129,7 @@ export default function CreateSong() {
   const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false);
   const [isGeneratingChords, setIsGeneratingChords] = useState(false);
   const [isGeneratingArrangement, setIsGeneratingArrangement] = useState(false);
+  const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [hasLoadedProject, setHasLoadedProject] = useState(false);
   const [saveStatus, setSaveStatus] = useState<ProjectSaveStatus>("saved");
 
@@ -161,6 +166,7 @@ export default function CreateSong() {
     lyrics,
     chords,
     arrangement,
+    voice,
     createdAt,
   } = project;
 
@@ -184,6 +190,7 @@ export default function CreateSong() {
         lyrics,
         chords,
         arrangement,
+        voice,
         createdAt,
         updatedAt: savedAt,
       };
@@ -218,6 +225,7 @@ export default function CreateSong() {
     lyrics,
     chords,
     arrangement,
+    voice,
   ]);
 
   const handleProjectRename = (title: string) => {
@@ -608,6 +616,28 @@ export default function CreateSong() {
     setProject((currentProject) => ({ ...currentProject, arrangement: { ...currentProject.arrangement, currentVersionId: version.id } }));
   };
 
+  const handleGenerateVoice = async (selectedVoice: VoiceProfile, section: VocalSection, settings: VocalSettings) => {
+    const lyrics = getCurrentAssetContent(project.lyrics);
+    const arrangement = getCurrentAssetContent(project.arrangement);
+    if (!lyrics || !arrangement || isLoading) return;
+    setError(""); setIsLoading(true); setIsGeneratingVoice(true);
+    try {
+      const response = await fetch("/api/voice/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: selectedVoice.providerId, voiceId: selectedVoice.id, lyrics, arrangement, section, settings }) });
+      const data = await response.json() as { success?: boolean; error?: string; audio?: { audioBase64: string; mimeType: string; fileName: string; durationSeconds: number; providerId: string } };
+      if (!response.ok || !data.success || !data.audio) { setError(data.error ?? "Failed to generate vocal audio."); return; }
+      setProject((currentProject) => {
+        const id = currentProject.voice.versions.reduce((highest, version) => Math.max(highest, version.id), 0) + 1;
+        const version: VoiceVersion = { id, label: `${selectedVoice.name} · ${section === "full-song" ? "Full Song" : section[0].toUpperCase() + section.slice(1)}`, voiceId: selectedVoice.id, voiceName: selectedVoice.name, providerId: data.audio!.providerId, section, settings, audioDataUrl: `data:${data.audio!.mimeType};base64,${data.audio!.audioBase64}`, mimeType: data.audio!.mimeType, fileName: data.audio!.fileName, durationSeconds: data.audio!.durationSeconds, favorite: false, createdAt: new Date().toISOString() };
+        return { ...currentProject, voice: { currentVersionId: id, versions: [...currentProject.voice.versions, version] } };
+      });
+    } catch (requestError) { console.error("Generate voice request failed:", requestError); setError("Something went wrong while generating the vocal."); }
+    finally { setIsLoading(false); setIsGeneratingVoice(false); }
+  };
+
+  const handleSelectVoiceVersion = (version: VoiceVersion) => setProject((current) => ({ ...current, voice: { ...current.voice, currentVersionId: version.id } }));
+  const handleUpdateVoiceVersion = (version: VoiceVersion) => setProject((current) => ({ ...current, voice: { ...current.voice, versions: current.voice.versions.map((candidate) => candidate.id === version.id ? version : candidate) } }));
+  const handleDeleteVoiceVersion = (version: VoiceVersion) => setProject((current) => { const versions = current.voice.versions.filter((candidate) => candidate.id !== version.id); return { ...current, voice: { versions, currentVersionId: current.voice.currentVersionId === version.id ? versions.at(-1)?.id ?? null : current.voice.currentVersionId } }; });
+
   const currentConcept = getCurrentAssetContent(project.concept);
   const currentLyrics = getCurrentAssetContent(project.lyrics);
   const currentChords = getCurrentAssetContent(project.chords);
@@ -673,6 +703,7 @@ export default function CreateSong() {
             lyricsVersionCount={project.lyrics.versions.length}
             chordVersionCount={project.chords.versions.length}
             arrangementVersionCount={project.arrangement.versions.length}
+            voiceVersionCount={project.voice.versions.length}
             disabled={isLoading}
             onSelectStudio={(studio) => {
               setError("");
@@ -736,7 +767,7 @@ export default function CreateSong() {
               onGenerate={handleGenerateChords}
               onSelectVersion={handleSelectChordVersion}
             />
-          ) : (
+          ) : activeStudio === "arrangement" ? (
             <ArrangementStudio
               hasSong={Boolean(currentConcept && currentLyrics && currentChords)}
               content={currentArrangement}
@@ -746,6 +777,8 @@ export default function CreateSong() {
               onGenerate={handleGenerateArrangement}
               onSelectVersion={handleSelectArrangementVersion}
             />
+          ) : (
+            <VoiceStudio hasLyrics={Boolean(currentLyrics)} hasArrangement={Boolean(currentArrangement)} asset={project.voice} isLoading={isGeneratingVoice} onGenerate={handleGenerateVoice} onSelect={handleSelectVoiceVersion} onUpdate={handleUpdateVoiceVersion} onDelete={handleDeleteVoiceVersion} />
           )}
 
           {error && (

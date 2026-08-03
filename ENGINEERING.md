@@ -99,3 +99,28 @@ active concept, lyrics, and harmony into a versioned production blueprint.
 
 **Out of scope:** MIDI, audio or stem rendering; session-player execution;
 voice generation; mixing; mastering; and video.
+
+## Sprint 11 engineering brief
+
+**Objective:** Transform completed lyrics and arrangements into configurable,
+versioned vocal performances behind a provider-neutral voice architecture.
+
+**Success criteria:**
+
+- Existing projects transparently gain an empty voice asset.
+- Voice providers implement one interface for listing, previewing, generating,
+  regenerating sections, and exporting audio.
+- Users can select normalized voice profiles and direct nine performance traits.
+- Full-song and independent section generation create restorable vocal versions.
+- Generated audio supports playback, seeking, volume, looping, WAV export, and
+  metadata export.
+- Version takes can be restored, renamed, deleted, and favorited.
+- A production provider can be added without changing Voice Studio UI code.
+- `npm run verify` passes with no earlier-studio regressions.
+
+**Out of scope:** A DAW, instrumental generation, mixing, mastering, reference
+singer matching, harmony stacks, double-tracking, ad-libs, and backing vocals.
+
+**Production integration gate:** The local demo provider validates the complete
+workflow but does not represent an AI singer. Sprint 11 remains in progress
+until a licensed production provider and MP3-capable export path are configured.

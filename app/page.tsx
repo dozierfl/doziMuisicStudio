@@ -10,6 +10,7 @@ import {
 } from "./components/lib/projectStorage";
 import type { SongProject } from "./types/songProject";
 import { createEmptyCreativeAsset } from "./types/songProject";
+import { createEmptyVoiceAsset } from "./types/voice";
 
 function createProjectId() {
   if (
@@ -33,6 +34,7 @@ function createEmptyProject(): SongProject {
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
+    voice: createEmptyVoiceAsset(),
     createdAt: now,
     updatedAt: now,
   };

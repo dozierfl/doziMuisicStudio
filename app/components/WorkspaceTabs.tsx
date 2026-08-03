@@ -1,6 +1,6 @@
 "use client";
 
-export type WorkspaceStudio = "concept" | "lyrics" | "chords" | "arrangement";
+export type WorkspaceStudio = "concept" | "lyrics" | "chords" | "arrangement" | "voice";
 
 interface WorkspaceTabsProps {
   activeStudio: WorkspaceStudio;
@@ -8,6 +8,7 @@ interface WorkspaceTabsProps {
   lyricsVersionCount: number;
   chordVersionCount: number;
   arrangementVersionCount: number;
+  voiceVersionCount: number;
   disabled: boolean;
   onSelectStudio: (studio: WorkspaceStudio) => void;
 }
@@ -18,6 +19,7 @@ export default function WorkspaceTabs({
   lyricsVersionCount,
   chordVersionCount,
   arrangementVersionCount,
+  voiceVersionCount,
   disabled,
   onSelectStudio,
 }: WorkspaceTabsProps) {
@@ -46,13 +48,14 @@ export default function WorkspaceTabs({
       label: "Arrangement Studio",
       versionCount: arrangementVersionCount,
     },
+    { id: "voice", label: "Voice Studio", versionCount: voiceVersionCount },
   ];
 
   return (
     <div
       role="tablist"
       aria-label="Project creative studios"
-      className="mb-8 grid gap-3 rounded-2xl border border-white/10 bg-[#1b1c1f] p-2 md:grid-cols-4"
+      className="mb-8 grid gap-3 rounded-2xl border border-white/10 bg-[#1b1c1f] p-2 md:grid-cols-5"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeStudio;

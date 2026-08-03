@@ -17,6 +17,7 @@ export interface SongProject {
   lyrics: VersionedCreativeAsset;
   chords: VersionedCreativeAsset;
   arrangement: VersionedCreativeAsset;
+  voice: VoiceAsset;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,3 +51,4 @@ export function getNextVersionId(asset: VersionedCreativeAsset) {
     ) + 1
   );
 }
+import type { VoiceAsset } from "./voice";

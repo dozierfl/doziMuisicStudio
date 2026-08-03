@@ -1,0 +1,28 @@
+import type { VocalSection, VocalSettings, VoiceProfile } from "../../types/voice";
+
+export interface VoiceGenerationRequest {
+  voiceId: string;
+  lyrics: string;
+  arrangement: string;
+  section: VocalSection;
+  settings: VocalSettings;
+}
+
+export interface GeneratedVoiceAudio {
+  audioBase64: string;
+  mimeType: string;
+  fileName: string;
+  durationSeconds: number;
+  providerId: string;
+}
+
+export interface VoiceProvider {
+  id: string;
+  name: string;
+  isDemo: boolean;
+  listVoices(): Promise<VoiceProfile[]>;
+  generateVoice(request: VoiceGenerationRequest): Promise<GeneratedVoiceAudio>;
+  previewVoice(voiceId: string): Promise<GeneratedVoiceAudio>;
+  regenerateSection(request: VoiceGenerationRequest): Promise<GeneratedVoiceAudio>;
+  exportAudio(audio: GeneratedVoiceAudio, format: "wav" | "mp3"): Promise<GeneratedVoiceAudio>;
+}

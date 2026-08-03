@@ -38,6 +38,7 @@ function createTestProject(
       currentVersionId: null,
       versions: [],
     },
+    voice: { currentVersionId: null, versions: [] },
     createdAt: "2026-08-01T12:00:00.000Z",
     updatedAt: "2026-08-01T12:00:00.000Z",
     ...overrides,
@@ -162,6 +163,7 @@ describe("projectStorage", () => {
         currentVersionId: null,
         versions: [],
       },
+      voice: { currentVersionId: null, versions: [] },
       createdAt: "2026-07-01T12:00:00.000Z",
       updatedAt: "2026-07-01T13:00:00.000Z",
     });
@@ -242,6 +244,16 @@ describe("projectStorage", () => {
     const project = loadSongProject(sprintNineProject.id);
     expect(project?.chords).toEqual(sprintNineProject.chords);
     expect(project?.arrangement).toEqual({ currentVersionId: null, versions: [] });
+  });
+
+  it("adds an empty voice asset to Sprint 10 projects", () => {
+    const sprintTenProject = createTestProject();
+    const projectWithoutVoice: Partial<SongProject> = { ...sprintTenProject };
+    delete projectWithoutVoice.voice;
+    window.localStorage.setItem("dozi-song-projects-v1", JSON.stringify([projectWithoutVoice]));
+    const project = loadSongProject(sprintTenProject.id);
+    expect(project?.arrangement).toEqual(sprintTenProject.arrangement);
+    expect(project?.voice).toEqual({ currentVersionId: null, versions: [] });
   });
 
   it("migrates the original single-project storage key", () => {

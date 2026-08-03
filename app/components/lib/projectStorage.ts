@@ -4,6 +4,7 @@ import type {
   VersionedCreativeAsset,
 } from "../../types/songProject";
 import { createEmptyCreativeAsset } from "../../types/songProject";
+import { createEmptyVoiceAsset, type VoiceAsset } from "../../types/voice";
 
 const PROJECTS_STORAGE_KEY = "dozi-song-projects-v1";
 const CURRENT_PROJECT_ID_KEY = "dozi-current-project-id-v1";
@@ -26,7 +27,8 @@ interface LegacySongProject {
   updatedAt: string;
 }
 
-type PreArrangementSongProject = Omit<SongProject, "arrangement">;
+type PreVoiceSongProject = Omit<SongProject, "voice">;
+type PreArrangementSongProject = Omit<PreVoiceSongProject, "arrangement">;
 type PreChordsSongProject = Omit<PreArrangementSongProject, "chords">;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -59,12 +61,44 @@ function isValidAsset(value: unknown): value is VersionedCreativeAsset {
   );
 }
 
+function isValidVoiceAsset(value: unknown): value is VoiceAsset {
+  if (!isRecord(value) || !Array.isArray(value.versions)) return false;
+  return (
+    (value.currentVersionId === null || typeof value.currentVersionId === "number") &&
+    value.versions.every((version) =>
+      isRecord(version) &&
+      typeof version.id === "number" &&
+      typeof version.label === "string" &&
+      typeof version.voiceId === "string" &&
+      typeof version.audioDataUrl === "string" &&
+      typeof version.mimeType === "string",
+    )
+  );
+}
+
 function isValidProject(value: unknown): value is SongProject {
   if (!isRecord(value)) {
     return false;
   }
 
   return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.songIdea === "string" &&
+    isValidAsset(value.concept) &&
+    isValidAsset(value.lyrics) &&
+    isValidAsset(value.chords) &&
+    isValidAsset(value.arrangement) &&
+    isValidVoiceAsset(value.voice) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function isPreVoiceProject(value: unknown): value is PreVoiceSongProject {
+  if (!isRecord(value)) return false;
+  return (
+    !("voice" in value) &&
     typeof value.id === "string" &&
     typeof value.title === "string" &&
     typeof value.songIdea === "string" &&
@@ -203,8 +237,12 @@ function migrateProject(value: unknown): SongProject | null {
     return value;
   }
 
+  if (isPreVoiceProject(value)) {
+    return { ...value, voice: createEmptyVoiceAsset() };
+  }
+
   if (isPreArrangementProject(value)) {
-    return { ...value, arrangement: createEmptyCreativeAsset() };
+    return { ...value, arrangement: createEmptyCreativeAsset(), voice: createEmptyVoiceAsset() };
   }
 
   if (isPreChordsProject(value)) {
@@ -212,6 +250,7 @@ function migrateProject(value: unknown): SongProject | null {
       ...value,
       chords: createEmptyCreativeAsset(),
       arrangement: createEmptyCreativeAsset(),
+      voice: createEmptyVoiceAsset(),
     };
   }
 
@@ -227,6 +266,7 @@ function migrateProject(value: unknown): SongProject | null {
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
+    voice: createEmptyVoiceAsset(),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };
