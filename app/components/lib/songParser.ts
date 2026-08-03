@@ -47,6 +47,18 @@ export function parseSongResponse(responseText: string): SongSection[] {
       .replace(/^\*\*(.*?)\*\*$/, "$1")
       .trim();
 
+    // Energy curve rows intentionally reuse song-section names followed by a
+    // numeric score. Keep them as data instead of treating them as headings.
+    if (
+      currentHeading === "Energy Curve" &&
+      /^(?:intro|verse(?: 1| 2)?|pre-chorus|chorus|bridge|final chorus|outro)\s*:\s*(?:10|[1-9])$/i.test(
+        cleanedLine,
+      )
+    ) {
+      currentContent.push(cleanedLine);
+      continue;
+    }
+
     const exactHeading = recognizedHeadings.find(
       (heading) =>
         cleanedLine.replace(/:$/, "").toLowerCase() ===

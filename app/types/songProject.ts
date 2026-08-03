@@ -16,6 +16,7 @@ export interface SongProject {
   concept: VersionedCreativeAsset;
   lyrics: VersionedCreativeAsset;
   chords: VersionedCreativeAsset;
+  arrangement: VersionedCreativeAsset;
   createdAt: string;
   updatedAt: string;
 }

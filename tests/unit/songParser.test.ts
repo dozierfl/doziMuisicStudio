@@ -170,4 +170,15 @@ The dominant extension creates tension before resolving home.
       },
     ]);
   });
+
+  it("keeps section scores inside an energy curve", () => {
+    const sections = parseSongResponse(
+      "Energy Curve\nIntro: 3\nVerse 1: 5\nFinal Chorus: 10\n\nMix Prep\nTarget LUFS: -14",
+    );
+
+    expect(sections).toEqual([
+      { heading: "Energy Curve", content: "Intro: 3\nVerse 1: 5\nFinal Chorus: 10" },
+      { heading: "Mix Prep", content: "Target LUFS: -14" },
+    ]);
+  });
 });

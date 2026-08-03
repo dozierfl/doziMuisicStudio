@@ -70,4 +70,26 @@ describe("createGenerationPrompts", () => {
       "I found your picture by the doorway",
     );
   });
+
+  it("builds a complete producer arrangement prompt", () => {
+    const prompts = createGenerationPrompts({
+      generationType: "arrangement",
+      songIdea: "A reflective soul song.",
+      currentConcept: "Soulful and hopeful.",
+      currentLyrics: "Verse 1\nI found your picture",
+      currentChords: "Verse\n| Am7 | Fmaj7 |",
+      currentArrangement: "Chorus\nFull drums and wide guitars.",
+      arrangementStyle: "r-and-b",
+      revisionInstruction: "Bigger Chorus",
+    });
+
+    expect(prompts.artifactName).toBe("arrangement");
+    expect(prompts.requiredHeadings).toContain("Energy Curve");
+    expect(prompts.requiredHeadings).toContain("Mix Prep");
+    expect(prompts.requiredHeadings).toContain("Production Score");
+    expect(prompts.systemPrompt).toContain("R&B");
+    expect(prompts.userPrompt).toContain("Bigger Chorus");
+    expect(prompts.userPrompt).toContain("ACTIVE CHORD PLAN");
+    expect(prompts.userPrompt).toContain("REFINE THIS VERSION");
+  });
 });

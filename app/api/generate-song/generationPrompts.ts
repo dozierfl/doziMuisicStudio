@@ -4,8 +4,12 @@ import {
   type ChordComplexity,
   type HarmonyStyle,
 } from "../../types/harmony";
+import {
+  formatArrangementStyle,
+  type ArrangementStyle,
+} from "../../types/arrangement";
 
-export type GenerationType = "concept" | "lyrics" | "chords";
+export type GenerationType = "concept" | "lyrics" | "chords" | "arrangement";
 
 export interface GenerationPromptInput {
   generationType: GenerationType;
@@ -15,10 +19,13 @@ export interface GenerationPromptInput {
   revisionInstruction?: string;
   chordComplexity?: ChordComplexity;
   harmonyStyle?: HarmonyStyle;
+  currentChords?: string;
+  currentArrangement?: string;
+  arrangementStyle?: ArrangementStyle;
 }
 
 export interface GenerationPrompts {
-  artifactName: "song concept" | "lyrics" | "chord progression";
+  artifactName: "song concept" | "lyrics" | "chord progression" | "arrangement";
   requiredHeadings: string[];
   systemPrompt: string;
   userPrompt: string;
@@ -61,6 +68,24 @@ const CHORD_HEADINGS = [
   "Why It Works",
 ];
 
+const ARRANGEMENT_HEADINGS = [
+  "Arrangement Overview",
+  "Intro",
+  "Verse 1",
+  "Pre-Chorus",
+  "Chorus",
+  "Verse 2",
+  "Bridge",
+  "Final Chorus",
+  "Outro",
+  "Section Timing",
+  "Energy Curve",
+  "Instrument Palette",
+  "AI Producer Notes",
+  "Mix Prep",
+  "Production Score",
+];
+
 function formatHeadings(headings: string[]) {
   return headings.join("\n");
 }
@@ -73,7 +98,54 @@ export function createGenerationPrompts({
   revisionInstruction,
   chordComplexity = "intermediate",
   harmonyStyle = "follow-concept",
+  currentChords,
+  currentArrangement,
+  arrangementStyle = "follow-concept",
 }: GenerationPromptInput): GenerationPrompts {
+  if (generationType === "arrangement") {
+    const refinement = revisionInstruction
+      ? `Revise the active arrangement with this direction: ${revisionInstruction}. Preserve its strongest production decisions while returning a complete replacement blueprint.`
+      : "Create a new arrangement blueprint.";
+
+    return {
+      artifactName: "arrangement",
+      requiredHeadings: ARRANGEMENT_HEADINGS,
+      systemPrompt: `
+You are Dozi Arrangement Studio, an expert record producer and arranger.
+
+Transform the supplied song into a practical production blueprint. Do not generate audio. For every song section specify bar count, energy from 1-10, instrumentation, entry/exit changes, and concise performance direction. Ensure the arrangement builds, creates contrast, protects the lyric, and delivers a satisfying final payoff.
+
+Requested production direction: ${formatArrangementStyle(arrangementStyle)}.
+Under Section Timing, provide estimated timestamps and total duration. Under Energy Curve, use one line per section in the exact form "Section: number". Under Instrument Palette, recommend specific instrument character or model where useful. Explain the reasoning in AI Producer Notes.
+
+Mix Prep must include target loudness, low-end ownership, vocal priority, stereo placement, and automation guidance. Production Score must score Commercial Appeal, Dynamics, Hook Placement, Energy Flow, and Instrument Balance from 1-10 with one metric per line.
+
+Return only the completed production blueprint with every exact heading below. No markdown fences or setup commentary.
+
+${formatHeadings(ARRANGEMENT_HEADINGS)}
+`.trim(),
+      userPrompt: `
+ORIGINAL SONG IDEA:
+${songIdea}
+
+ACTIVE SONG CONCEPT:
+${currentConcept}
+
+ACTIVE LYRICS:
+${currentLyrics}
+
+ACTIVE CHORD PLAN:
+${currentChords}
+
+ACTIVE ARRANGEMENT${currentArrangement ? " (REFINE THIS VERSION)" : ""}:
+${currentArrangement || "No arrangement exists yet."}
+
+PRODUCTION REQUEST:
+${refinement}
+`.trim(),
+    };
+  }
+
   if (generationType === "chords") {
     const complexityGuidance: Record<ChordComplexity, string> = {
       beginner:

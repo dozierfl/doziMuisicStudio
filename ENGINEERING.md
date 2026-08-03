@@ -78,3 +78,24 @@ professional, versioned harmony from the active concept and lyrics.
 
 **Out of scope:** Playback, looping, transposition, metronome, MIDI and audio
 rendering, arrangement, voice cloning, mixing, mastering, and video.
+
+## Sprint 10 engineering brief
+
+**Objective:** Make Dozi think like a record producer by transforming the
+active concept, lyrics, and harmony into a versioned production blueprint.
+
+**Success criteria:**
+
+- Existing projects transparently gain an empty arrangement asset.
+- Users can generate arrangements only after concept, lyrics, and chords exist.
+- Every blueprint covers section bars, timing, energy, instrumentation, and
+  performance direction.
+- Results include an energy curve, instrument palette, producer reasoning, Mix
+  Prep notes, and production scores.
+- Production-direction choices and refinement presets create independent
+  arrangement versions that autosave and restore.
+- Existing concept, lyrics, and chord behavior remains backward compatible.
+- `npm run verify` passes with no dashboard or workspace regressions.
+
+**Out of scope:** MIDI, audio or stem rendering; session-player execution;
+voice generation; mixing; mastering; and video.

@@ -94,6 +94,59 @@ Why It Works
 The extended tonic creates warmth while the altered bridge dominant raises emotional tension before the final chorus.
 `.trim();
 
+const generatedArrangement = `
+Arrangement Overview
+Warm R&B production with a restrained opening and a wide final payoff.
+
+Intro
+4 bars. Energy 3. Warm felt piano and soft Juno pad. No drums.
+
+Verse 1
+8 bars. Energy 5. Rhodes, Fender Precision bass, cross-stick drums.
+
+Pre-Chorus
+4 bars. Energy 7. Open hats and rising strings.
+
+Chorus
+8 bars. Energy 8. Full drums, wide guitars, and harmony vocals.
+
+Verse 2
+8 bars. Energy 6. Remove strings and protect the lead vocal.
+
+Bridge
+8 bars. Energy 4. Drop percussion for piano and lead vocal.
+
+Final Chorus
+12 bars. Energy 10. Add choir, crash cymbals, and doubled bass.
+
+Outro
+4 bars. Energy 3. Piano fade and sustained strings.
+
+Section Timing
+Intro 0:00; Verse 0:14; Chorus 0:58; Outro 3:20; Total 3:42.
+
+Energy Curve
+Intro: 3
+Verse 1: 5
+Pre-Chorus: 7
+Chorus: 8
+Bridge: 4
+Final Chorus: 10
+Outro: 3
+
+Instrument Palette
+Yamaha C7 felt piano; Fender Precision bass; Juno pad.
+
+AI Producer Notes
+The bridge removes percussion to create contrast before the final payoff.
+
+Mix Prep
+Target LUFS: -14. Lead vocal dominant. Bass mono below 120 Hz.
+
+Production Score
+Commercial Appeal: 9.4\nDynamics: 9.8\nHook Placement: 9.6\nEnergy Flow: 9.2\nInstrument Balance: 9.5
+`.trim();
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/generate-song", async (route) => {
     const requestBody = route.request().postDataJSON() as {
@@ -110,6 +163,8 @@ test.beforeEach(async ({ page }) => {
             ? generatedLyrics
             : requestBody.generationType === "chords"
               ? generatedChords
+              : requestBody.generationType === "arrangement"
+                ? generatedArrangement
               : generatedConcept,
         model: "test-model",
         attempts: 1,
@@ -232,4 +287,12 @@ test("generates and restores a song project", async ({ page }) => {
   await expect(
     page.getByText("Imaj9 - vi11 - IVmaj9 - V13"),
   ).toBeVisible();
+
+  await page.getByRole("tab", { name: /Arrangement Studio/ }).click();
+  await page.getByLabel("Production direction").selectOption("r-and-b");
+  await page.getByRole("button", { name: "Generate Arrangement" }).click();
+  await expect(page.getByRole("heading", { name: "Energy Curve" })).toBeVisible();
+  await expect(page.getByLabel("Arrangement energy curve")).toBeVisible();
+  await expect(page.getByText(/bridge removes percussion/i)).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Arrangement Studio 1 version/ })).toBeVisible();
 });

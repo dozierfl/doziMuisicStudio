@@ -9,7 +9,7 @@ sprints and their implementation briefs are tracked separately in
 | v0.4 | Multi-project Workspace | Complete |
 | v0.5 | Lyrics Studio | Complete |
 | v0.6 | Chord & Harmony Studio | Sprint complete |
-| v0.7 | Arrangement Studio | Planned |
+| v0.7 | Arrangement Studio | Sprint complete |
 | v0.8 | AI Production Pipeline | Planned |
 | v0.9 | Voice & Audio Integration | Planned |
 | v1.0 | Public Launch | Planned |
@@ -24,3 +24,14 @@ sprints and their implementation briefs are tracked separately in
 
 Interactive playback, looping, transposition, and metronome tools are deferred
 to a future interactive-music milestone.
+
+## v0.7 — Arrangement Studio
+
+- Turn the active concept, lyrics, and chords into a production blueprint.
+- Plan section bars, timing, energy, instrumentation, and performance direction.
+- Visualize the energy curve and review production scores.
+- Generate AI producer reasoning, instrument palettes, and Mix Prep notes.
+- Refine and compare independent arrangement versions.
+
+MIDI, audio and stem rendering, session-player execution, vocals, mixing, and
+mastering are deferred to later production milestones.

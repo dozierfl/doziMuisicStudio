@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import ChordHarmonyStudio from "../components/ChordHarmonyStudio";
+import ArrangementStudio from "../components/ArrangementStudio";
 import LyricsStudio from "../components/LyricsStudio";
 import ProjectHeader, {
   type ProjectSaveStatus,
@@ -15,6 +16,10 @@ import VersionHistory from "../components/VersionHistory";
 import WorkspaceTabs, {
   type WorkspaceStudio,
 } from "../components/WorkspaceTabs";
+import {
+  formatArrangementStyle,
+  type ArrangementStyle,
+} from "../types/arrangement";
 import {
   deleteSongProject,
   loadSongProject,
@@ -65,6 +70,7 @@ function createEmptyProject(): SongProject {
     concept: createEmptyCreativeAsset(),
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
+    arrangement: createEmptyCreativeAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -78,6 +84,7 @@ function createInitialProject(): SongProject {
     concept: createEmptyCreativeAsset(),
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
+    arrangement: createEmptyCreativeAsset(),
     createdAt: "",
     updatedAt: "",
   };
@@ -117,6 +124,7 @@ export default function CreateSong() {
     useState<WorkspaceStudio>("concept");
   const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false);
   const [isGeneratingChords, setIsGeneratingChords] = useState(false);
+  const [isGeneratingArrangement, setIsGeneratingArrangement] = useState(false);
   const [hasLoadedProject, setHasLoadedProject] = useState(false);
   const [saveStatus, setSaveStatus] = useState<ProjectSaveStatus>("saved");
 
@@ -152,6 +160,7 @@ export default function CreateSong() {
     concept,
     lyrics,
     chords,
+    arrangement,
     createdAt,
   } = project;
 
@@ -174,6 +183,7 @@ export default function CreateSong() {
         concept,
         lyrics,
         chords,
+        arrangement,
         createdAt,
         updatedAt: savedAt,
       };
@@ -207,6 +217,7 @@ export default function CreateSong() {
     songIdea,
     lyrics,
     chords,
+    arrangement,
   ]);
 
   const handleProjectRename = (title: string) => {
@@ -541,9 +552,66 @@ export default function CreateSong() {
     }));
   };
 
+  const handleGenerateArrangement = async (
+    style: ArrangementStyle,
+    refinementInstruction?: string,
+  ) => {
+    const currentConcept = getCurrentAssetContent(project.concept);
+    const currentLyrics = getCurrentAssetContent(project.lyrics);
+    const currentChords = getCurrentAssetContent(project.chords);
+    if (!currentConcept || !currentLyrics || !currentChords || isLoading) return;
+
+    setError("");
+    setIsLoading(true);
+    setIsGeneratingArrangement(true);
+    try {
+      const res = await fetch("/api/generate-song", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          generationType: "arrangement",
+          songIdea: project.songIdea,
+          currentConcept,
+          currentLyrics,
+          currentChords,
+          currentArrangement: getCurrentAssetContent(project.arrangement),
+          arrangementStyle: style,
+          revisionInstruction: refinementInstruction,
+        }),
+      });
+      const data = (await res.json()) as GenerateSongApiResponse;
+      if (!res.ok || !data.success || !data.response) {
+        setError(data.error ?? "Failed to generate an arrangement.");
+        return;
+      }
+      setProject((currentProject) => {
+        const nextVersionId = getNextVersionId(currentProject.arrangement);
+        const version: CreativeAssetVersion = {
+          id: nextVersionId,
+          label: refinementInstruction ?? (currentProject.arrangement.versions.length ? formatArrangementStyle(style) : "Original"),
+          content: data.response!,
+        };
+        return { ...currentProject, arrangement: { currentVersionId: version.id, versions: [...currentProject.arrangement.versions, version] } };
+      });
+    } catch (requestError) {
+      console.error("Generate arrangement request failed:", requestError);
+      setError("Something went wrong while generating the arrangement.");
+    } finally {
+      setIsLoading(false);
+      setIsGeneratingArrangement(false);
+    }
+  };
+
+  const handleSelectArrangementVersion = (version: CreativeAssetVersion) => {
+    if (isLoading) return;
+    setError("");
+    setProject((currentProject) => ({ ...currentProject, arrangement: { ...currentProject.arrangement, currentVersionId: version.id } }));
+  };
+
   const currentConcept = getCurrentAssetContent(project.concept);
   const currentLyrics = getCurrentAssetContent(project.lyrics);
   const currentChords = getCurrentAssetContent(project.chords);
+  const currentArrangement = getCurrentAssetContent(project.arrangement);
   const songSections = currentConcept
     ? parseSongResponse(currentConcept)
     : [];
@@ -604,6 +672,7 @@ export default function CreateSong() {
             conceptVersionCount={project.concept.versions.length}
             lyricsVersionCount={project.lyrics.versions.length}
             chordVersionCount={project.chords.versions.length}
+            arrangementVersionCount={project.arrangement.versions.length}
             disabled={isLoading}
             onSelectStudio={(studio) => {
               setError("");
@@ -656,7 +725,7 @@ export default function CreateSong() {
               onGenerate={handleGenerateLyrics}
               onSelectVersion={handleSelectLyricsVersion}
             />
-          ) : (
+          ) : activeStudio === "chords" ? (
             <ChordHarmonyStudio
               hasConcept={Boolean(currentConcept)}
               hasLyrics={Boolean(currentLyrics)}
@@ -666,6 +735,16 @@ export default function CreateSong() {
               isLoading={isGeneratingChords}
               onGenerate={handleGenerateChords}
               onSelectVersion={handleSelectChordVersion}
+            />
+          ) : (
+            <ArrangementStudio
+              hasSong={Boolean(currentConcept && currentLyrics && currentChords)}
+              content={currentArrangement}
+              versions={project.arrangement.versions}
+              currentVersionId={project.arrangement.currentVersionId}
+              isLoading={isGeneratingArrangement}
+              onGenerate={handleGenerateArrangement}
+              onSelectVersion={handleSelectArrangementVersion}
             />
           )}
 

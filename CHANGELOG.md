@@ -1,5 +1,19 @@
 # Changelog
 
+## Sprint 10 — Arrangement Studio
+
+- Added a versioned `project.arrangement` asset with transparent Sprint 9
+  migration.
+- Added Arrangement Studio as the fourth project workspace.
+- Added genre-aware production directions and arrangement refinement presets.
+- Added section plans, estimated timing, instrument palettes, producer notes,
+  Mix Prep guidance, and production scores.
+- Added an energy-curve visualization derived from structured generation output.
+- Extended the generation API while preserving concept, lyrics, and chord
+  request compatibility.
+- Added migration, prompt, component, and browser regression coverage.
+- Verified the sprint with `npm run verify`.
+
 ## Sprint 9 — Chord & Harmony Studio
 
 - Added a versioned `project.chords` creative asset with transparent migration

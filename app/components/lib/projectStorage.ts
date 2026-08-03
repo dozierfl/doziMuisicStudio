@@ -26,7 +26,8 @@ interface LegacySongProject {
   updatedAt: string;
 }
 
-type PreChordsSongProject = Omit<SongProject, "chords">;
+type PreArrangementSongProject = Omit<SongProject, "arrangement">;
+type PreChordsSongProject = Omit<PreArrangementSongProject, "chords">;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
@@ -64,6 +65,25 @@ function isValidProject(value: unknown): value is SongProject {
   }
 
   return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.songIdea === "string" &&
+    isValidAsset(value.concept) &&
+    isValidAsset(value.lyrics) &&
+    isValidAsset(value.chords) &&
+    isValidAsset(value.arrangement) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function isPreArrangementProject(
+  value: unknown,
+): value is PreArrangementSongProject {
+  if (!isRecord(value)) return false;
+
+  return (
+    !("arrangement" in value) &&
     typeof value.id === "string" &&
     typeof value.title === "string" &&
     typeof value.songIdea === "string" &&
@@ -183,10 +203,15 @@ function migrateProject(value: unknown): SongProject | null {
     return value;
   }
 
+  if (isPreArrangementProject(value)) {
+    return { ...value, arrangement: createEmptyCreativeAsset() };
+  }
+
   if (isPreChordsProject(value)) {
     return {
       ...value,
       chords: createEmptyCreativeAsset(),
+      arrangement: createEmptyCreativeAsset(),
     };
   }
 
@@ -201,6 +226,7 @@ function migrateProject(value: unknown): SongProject | null {
     concept: migrateLegacyConcept(value),
     lyrics: createEmptyCreativeAsset(),
     chords: createEmptyCreativeAsset(),
+    arrangement: createEmptyCreativeAsset(),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };

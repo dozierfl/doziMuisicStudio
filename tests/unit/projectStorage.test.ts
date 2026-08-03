@@ -34,6 +34,10 @@ function createTestProject(
       currentVersionId: null,
       versions: [],
     },
+    arrangement: {
+      currentVersionId: null,
+      versions: [],
+    },
     createdAt: "2026-08-01T12:00:00.000Z",
     updatedAt: "2026-08-01T12:00:00.000Z",
     ...overrides,
@@ -154,6 +158,10 @@ describe("projectStorage", () => {
         currentVersionId: null,
         versions: [],
       },
+      arrangement: {
+        currentVersionId: null,
+        versions: [],
+      },
       createdAt: "2026-07-01T12:00:00.000Z",
       updatedAt: "2026-07-01T13:00:00.000Z",
     });
@@ -219,6 +227,21 @@ describe("projectStorage", () => {
       currentVersionId: null,
       versions: [],
     });
+  });
+
+  it("adds an empty arrangement asset to Sprint 9 projects", () => {
+    const sprintNineProject = createTestProject();
+    const projectWithoutArrangement: Partial<SongProject> = { ...sprintNineProject };
+    delete projectWithoutArrangement.arrangement;
+
+    window.localStorage.setItem(
+      "dozi-song-projects-v1",
+      JSON.stringify([projectWithoutArrangement]),
+    );
+
+    const project = loadSongProject(sprintNineProject.id);
+    expect(project?.chords).toEqual(sprintNineProject.chords);
+    expect(project?.arrangement).toEqual({ currentVersionId: null, versions: [] });
   });
 
   it("migrates the original single-project storage key", () => {
