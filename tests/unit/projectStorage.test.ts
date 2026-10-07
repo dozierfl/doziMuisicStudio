@@ -39,6 +39,7 @@ function createTestProject(
       versions: [],
     },
     voice: { currentVersionId: null, versions: [] },
+    music: { currentVersionId: null, versions: [] },
     createdAt: "2026-08-01T12:00:00.000Z",
     updatedAt: "2026-08-01T12:00:00.000Z",
     ...overrides,
@@ -164,6 +165,7 @@ describe("projectStorage", () => {
         versions: [],
       },
       voice: { currentVersionId: null, versions: [] },
+      music: { currentVersionId: null, versions: [] },
       createdAt: "2026-07-01T12:00:00.000Z",
       updatedAt: "2026-07-01T13:00:00.000Z",
     });
@@ -254,6 +256,16 @@ describe("projectStorage", () => {
     const project = loadSongProject(sprintTenProject.id);
     expect(project?.arrangement).toEqual(sprintTenProject.arrangement);
     expect(project?.voice).toEqual({ currentVersionId: null, versions: [] });
+  });
+
+  it("adds an empty music asset to projects saved before Kie.ai support", () => {
+    const previousProject = createTestProject();
+    const projectWithoutMusic: Partial<SongProject> = { ...previousProject };
+    delete projectWithoutMusic.music;
+    window.localStorage.setItem("dozi-song-projects-v1", JSON.stringify([projectWithoutMusic]));
+    const project = loadSongProject(previousProject.id);
+    expect(project?.voice).toEqual(previousProject.voice);
+    expect(project?.music).toEqual({ currentVersionId: null, versions: [] });
   });
 
   it("migrates the original single-project storage key", () => {

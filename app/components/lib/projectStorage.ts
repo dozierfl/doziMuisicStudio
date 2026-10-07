@@ -5,6 +5,7 @@ import type {
 } from "../../types/songProject";
 import { createEmptyCreativeAsset } from "../../types/songProject";
 import { createEmptyVoiceAsset, type VoiceAsset } from "../../types/voice";
+import { createEmptyMusicAsset, type MusicAsset } from "../../types/music";
 
 const PROJECTS_STORAGE_KEY = "dozi-song-projects-v1";
 const CURRENT_PROJECT_ID_KEY = "dozi-current-project-id-v1";
@@ -27,7 +28,8 @@ interface LegacySongProject {
   updatedAt: string;
 }
 
-type PreVoiceSongProject = Omit<SongProject, "voice">;
+type PreMusicSongProject = Omit<SongProject, "music">;
+type PreVoiceSongProject = Omit<PreMusicSongProject, "voice">;
 type PreArrangementSongProject = Omit<PreVoiceSongProject, "arrangement">;
 type PreChordsSongProject = Omit<PreArrangementSongProject, "chords">;
 
@@ -76,6 +78,14 @@ function isValidVoiceAsset(value: unknown): value is VoiceAsset {
   );
 }
 
+function isValidMusicAsset(value: unknown): value is MusicAsset {
+  if (!isRecord(value) || !Array.isArray(value.versions)) return false;
+  return (
+    (value.currentVersionId === null || typeof value.currentVersionId === "number") &&
+    value.versions.every((version) => isRecord(version) && typeof version.id === "number" && typeof version.taskId === "string" && typeof version.audioUrl === "string" && typeof version.mode === "string")
+  );
+}
+
 function isValidProject(value: unknown): value is SongProject {
   if (!isRecord(value)) {
     return false;
@@ -90,9 +100,15 @@ function isValidProject(value: unknown): value is SongProject {
     isValidAsset(value.chords) &&
     isValidAsset(value.arrangement) &&
     isValidVoiceAsset(value.voice) &&
+    isValidMusicAsset(value.music) &&
     typeof value.createdAt === "string" &&
     typeof value.updatedAt === "string"
   );
+}
+
+function isPreMusicProject(value: unknown): value is PreMusicSongProject {
+  if (!isRecord(value)) return false;
+  return !('music' in value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.songIdea === "string" && isValidAsset(value.concept) && isValidAsset(value.lyrics) && isValidAsset(value.chords) && isValidAsset(value.arrangement) && isValidVoiceAsset(value.voice) && typeof value.createdAt === "string" && typeof value.updatedAt === "string";
 }
 
 function isPreVoiceProject(value: unknown): value is PreVoiceSongProject {
@@ -237,12 +253,16 @@ function migrateProject(value: unknown): SongProject | null {
     return value;
   }
 
+  if (isPreMusicProject(value)) {
+    return { ...value, music: createEmptyMusicAsset() };
+  }
+
   if (isPreVoiceProject(value)) {
-    return { ...value, voice: createEmptyVoiceAsset() };
+    return { ...value, voice: createEmptyVoiceAsset(), music: createEmptyMusicAsset() };
   }
 
   if (isPreArrangementProject(value)) {
-    return { ...value, arrangement: createEmptyCreativeAsset(), voice: createEmptyVoiceAsset() };
+    return { ...value, arrangement: createEmptyCreativeAsset(), voice: createEmptyVoiceAsset(), music: createEmptyMusicAsset() };
   }
 
   if (isPreChordsProject(value)) {
@@ -251,6 +271,7 @@ function migrateProject(value: unknown): SongProject | null {
       chords: createEmptyCreativeAsset(),
       arrangement: createEmptyCreativeAsset(),
       voice: createEmptyVoiceAsset(),
+      music: createEmptyMusicAsset(),
     };
   }
 
@@ -267,6 +288,7 @@ function migrateProject(value: unknown): SongProject | null {
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
     voice: createEmptyVoiceAsset(),
+    music: createEmptyMusicAsset(),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };

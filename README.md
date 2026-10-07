@@ -38,6 +38,23 @@ pitches and beat timing, composes lead/harmony/background parts, and renders a
 guide WAV. The guide is for pitch and timing review; intelligible pronunciation
 and natural vocal timbre remain the selected singing provider's responsibility.
 
+## Music generation providers
+
+Music Studio uses a separate `MusicProviderManager` so full-song generation and
+cover creation remain independent from the Voice Studio provider contracts. The
+first adapter supports Kie.ai. Add the following to `.env.local` and restart the
+development server:
+
+```bash
+KIE_API_KEY=your_kie_api_key
+```
+
+The original-song workflow sends the active lyrics and arrangement direction to
+Kie.ai. The cover workflow first uploads user-supplied reference audio and then
+submits it for transformation. Both workflows are asynchronous: Dozi polls the
+task and stores completed tracks in project version history. Download completed
+tracks promptly because provider-hosted media is temporary.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

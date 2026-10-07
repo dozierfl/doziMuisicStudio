@@ -1,3 +1,6 @@
+import type { MusicAsset } from "./music";
+import type { VoiceAsset } from "./voice";
+
 export interface CreativeAssetVersion {
   id: number;
   label: string;
@@ -18,6 +21,7 @@ export interface SongProject {
   chords: VersionedCreativeAsset;
   arrangement: VersionedCreativeAsset;
   voice: VoiceAsset;
+  music: MusicAsset;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,4 +55,3 @@ export function getNextVersionId(asset: VersionedCreativeAsset) {
     ) + 1
   );
 }
-import type { VoiceAsset } from "./voice";

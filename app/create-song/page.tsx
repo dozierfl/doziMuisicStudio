@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import ChordHarmonyStudio from "../components/ChordHarmonyStudio";
 import ArrangementStudio from "../components/ArrangementStudio";
 import VoiceStudio from "../components/VoiceStudio";
+import MusicStudio from "../components/MusicStudio";
 import LyricsStudio from "../components/LyricsStudio";
 import ProjectHeader, {
   type ProjectSaveStatus,
@@ -42,6 +43,8 @@ import {
   type SongProject,
 } from "../types/songProject";
 import { createEmptyVoiceAsset, type VocalSection, type VocalSettings, type VoiceProfile, type VoiceVersion } from "../types/voice";
+import { createEmptyMusicAsset, type MusicGenerationMode, type MusicVersion } from "../types/music";
+import type { GeneratedMusicTrack } from "../lib/music/types";
 
 interface GenerateSongApiResponse {
   success?: boolean;
@@ -74,6 +77,7 @@ function createEmptyProject(): SongProject {
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
     voice: createEmptyVoiceAsset(),
+    music: createEmptyMusicAsset(),
     createdAt: now,
     updatedAt: now,
   };
@@ -89,6 +93,7 @@ function createInitialProject(): SongProject {
     chords: createEmptyCreativeAsset(),
     arrangement: createEmptyCreativeAsset(),
     voice: createEmptyVoiceAsset(),
+    music: createEmptyMusicAsset(),
     createdAt: "",
     updatedAt: "",
   };
@@ -167,6 +172,7 @@ export default function CreateSong() {
     chords,
     arrangement,
     voice,
+    music,
     createdAt,
   } = project;
 
@@ -191,6 +197,7 @@ export default function CreateSong() {
         chords,
         arrangement,
         voice,
+        music,
         createdAt,
         updatedAt: savedAt,
       };
@@ -226,6 +233,7 @@ export default function CreateSong() {
     chords,
     arrangement,
     voice,
+    music,
   ]);
 
   const handleProjectRename = (title: string) => {
@@ -638,6 +646,15 @@ export default function CreateSong() {
   const handleUpdateVoiceVersion = (version: VoiceVersion) => setProject((current) => ({ ...current, voice: { ...current.voice, versions: current.voice.versions.map((candidate) => candidate.id === version.id ? version : candidate) } }));
   const handleDeleteVoiceVersion = (version: VoiceVersion) => setProject((current) => { const versions = current.voice.versions.filter((candidate) => candidate.id !== version.id); return { ...current, voice: { versions, currentVersionId: current.voice.currentVersionId === version.id ? versions.at(-1)?.id ?? null : current.voice.currentVersionId } }; });
 
+  const handleMusicComplete = (mode: MusicGenerationMode, taskId: string, style: string, tracks: GeneratedMusicTrack[]) => setProject((current) => {
+    let nextId = current.music.versions.reduce((highest, version) => Math.max(highest, version.id), 0) + 1;
+    const versions: MusicVersion[] = tracks.map((track) => ({ id: nextId++, taskId, providerId: "kie", mode, label: track.title, title: track.title, audioUrl: track.audioUrl, streamAudioUrl: track.streamAudioUrl, imageUrl: track.imageUrl, durationSeconds: track.durationSeconds, model: track.model, style: track.style ?? style, createdAt: new Date().toISOString(), favorite: false }));
+    return { ...current, music: { currentVersionId: versions[0]?.id ?? current.music.currentVersionId, versions: [...current.music.versions, ...versions] } };
+  });
+  const handleSelectMusicVersion = (version: MusicVersion) => setProject((current) => ({ ...current, music: { ...current.music, currentVersionId: version.id } }));
+  const handleUpdateMusicVersion = (version: MusicVersion) => setProject((current) => ({ ...current, music: { ...current.music, versions: current.music.versions.map((candidate) => candidate.id === version.id ? version : candidate) } }));
+  const handleDeleteMusicVersion = (version: MusicVersion) => setProject((current) => { const versions = current.music.versions.filter((candidate) => candidate.id !== version.id); return { ...current, music: { versions, currentVersionId: current.music.currentVersionId === version.id ? versions.at(-1)?.id ?? null : current.music.currentVersionId } }; });
+
   const currentConcept = getCurrentAssetContent(project.concept);
   const currentLyrics = getCurrentAssetContent(project.lyrics);
   const currentChords = getCurrentAssetContent(project.chords);
@@ -704,6 +721,7 @@ export default function CreateSong() {
             chordVersionCount={project.chords.versions.length}
             arrangementVersionCount={project.arrangement.versions.length}
             voiceVersionCount={project.voice.versions.length}
+            musicVersionCount={project.music.versions.length}
             disabled={isLoading}
             onSelectStudio={(studio) => {
               setError("");
@@ -777,8 +795,10 @@ export default function CreateSong() {
               onGenerate={handleGenerateArrangement}
               onSelectVersion={handleSelectArrangementVersion}
             />
-          ) : (
+          ) : activeStudio === "voice" ? (
             <VoiceStudio hasLyrics={Boolean(currentLyrics)} hasArrangement={Boolean(currentArrangement)} lyrics={currentLyrics} chords={currentChords} arrangement={currentArrangement} asset={project.voice} isLoading={isGeneratingVoice} onGenerate={handleGenerateVoice} onSelect={handleSelectVoiceVersion} onUpdate={handleUpdateVoiceVersion} onDelete={handleDeleteVoiceVersion} />
+          ) : (
+            <MusicStudio title={project.title} lyrics={currentLyrics} arrangement={currentArrangement} asset={project.music} onComplete={handleMusicComplete} onSelect={handleSelectMusicVersion} onUpdate={handleUpdateMusicVersion} onDelete={handleDeleteMusicVersion} />
           )}
 
           {error && (
